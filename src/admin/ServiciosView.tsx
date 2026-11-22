@@ -1,10 +1,13 @@
 ﻿
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+
 import { getProductos } from '../api'
 import type { MonedaBackend } from '../api'
+
 import type { Servicio, MaterialServicio } from '../types'
 import type { Producto } from './productos/productos.types'
+
 import { formVacio } from './admin'
 import ConfirmarEliminacion from '../components/ConfirmarEliminacion'
 
@@ -151,7 +154,7 @@ export default function ServiciosView({
       onMostrarModal(
         'error',
         'Materiales incompletos',
-        'Selecciona un producto e indica una cantidad vÃ¡lida para cada material.',
+        'Selecciona un producto e indica una cantidad válida para cada material.',
       )
       return
     }
@@ -176,18 +179,18 @@ export default function ServiciosView({
       onMostrarModal(
         'exito',
         'Servicio guardado',
-        'El servicio se guardÃ³ correctamente.',
+        'El servicio se guardó correctamente.',
       )
     } catch {
       onMostrarModal(
         'error',
         'Error al guardar',
-        'No se pudo guardar el servicio. Verifica que el backend estÃ© disponible.',
+        'No se pudo guardar el servicio. Verifica que el backend esté disponible.',
       )
     }
   }
 
-  // Abrir ediciÃ³n
+  // Abrir edición
   function abrirEditar(s: Servicio) {
     setEditando(s)
 
@@ -204,7 +207,7 @@ export default function ServiciosView({
     })
   }
 
-  // Guardar ediciÃ³n
+  // Guardar edición
   async function guardarEdicion(e: FormEvent) {
     e.preventDefault()
 
@@ -231,7 +234,7 @@ export default function ServiciosView({
       onMostrarModal(
         'error',
         'Materiales incompletos',
-        'Selecciona un producto e indica una cantidad vÃ¡lida para cada material.',
+        'Selecciona un producto e indica una cantidad válida para cada material.',
       )
       return
     }
@@ -263,7 +266,7 @@ export default function ServiciosView({
       onMostrarModal(
         'error',
         'Error al guardar',
-        'No se pudo modificar el servicio. Verifica que el backend estÃ© disponible.',
+        'No se pudo modificar el servicio. Verifica que el backend esté disponible.',
       )
     }
   }
@@ -279,15 +282,15 @@ export default function ServiciosView({
       onRevision()
 
       onMostrarModal(
-        "exito",
-        "Servicio eliminado",
-        "El servicio se eliminó correctamente.",
+        'exito',
+        'Servicio eliminado',
+        'El servicio se eliminó correctamente.',
       )
     } catch {
       onMostrarModal(
-        "error",
-        "Error al eliminar",
-        "No se pudo eliminar el servicio. Verifica que el backend está disponible.",
+        'error',
+        'Error al eliminar',
+        'No se pudo eliminar el servicio. Verifica que el backend esté disponible.',
       )
     }
   }
@@ -297,14 +300,27 @@ export default function ServiciosView({
     setFormEdit({ ...formularioInicial })
   }
 
+  // Reiniciar la paginación cuando cambia la cantidad de servicios
   useEffect(() => {
     setPaginaServicios(0)
   }, [servicios.length])
 
-  const totalPaginasServicios = Math.max(1, Math.ceil(servicios.length / SERVICIO_POR_PAGINA))
-  const paginaServiciosSegura = Math.min(paginaServicios, totalPaginasServicios - 1)
+  const totalPaginasServicios = Math.max(
+    1,
+    Math.ceil(servicios.length / SERVICIO_POR_PAGINA),
+  )
+
+  const paginaServiciosSegura = Math.min(
+    paginaServicios,
+    totalPaginasServicios - 1,
+  )
+
   const inicioServicios = paginaServiciosSegura * SERVICIO_POR_PAGINA
-  const serviciosVisibles = servicios.slice(inicioServicios, inicioServicios + SERVICIO_POR_PAGINA)
+
+  const serviciosVisibles = servicios.slice(
+    inicioServicios,
+    inicioServicios + SERVICIO_POR_PAGINA,
+  )
 
   return (
     <div className="admin-seccion">
@@ -341,7 +357,7 @@ export default function ServiciosView({
                 onClick={cerrarFormulario}
                 aria-label="Cerrar"
               >
-                âœ•
+                ×
               </button>
             </div>
 
@@ -361,14 +377,14 @@ export default function ServiciosView({
               </div>
 
               <div className="campo">
-                <label htmlFor="s-desc">DescripciÃ³n</label>
+                <label htmlFor="s-desc">Descripción</label>
                 <textarea
                   id="s-desc"
                   value={form.descripcion}
                   onChange={(e) =>
                     setForm({ ...form, descripcion: e.target.value })
                   }
-                  placeholder="Breve descripciÃ³n del servicio"
+                  placeholder="Breve descripción del servicio"
                 />
               </div>
 
@@ -479,13 +495,14 @@ export default function ServiciosView({
           <thead>
             <tr>
               <th>Servicio</th>
-              <th>DescripciÃ³n</th>
+              <th>Descripción</th>
               <th>Precio</th>
               <th>Disponibilidad</th>
-              <th>Materiales</th>
+              <th>N.º de materiales</th>
               <th>Acciones</th>
             </tr>
           </thead>
+
           <tbody>
             {servicios.length === 0 ? (
               <tr>
@@ -499,13 +516,14 @@ export default function ServiciosView({
               serviciosVisibles.map((s) => (
                 <tr key={s.id}>
                   <td>{s.nombre}</td>
-                  <td>{s.descripcion || 'â€”'}</td>
-                  <td>{s.moneda} {s.precio}</td>
+                  <td>{s.descripcion || '—'}</td>
+                  <td>
+                    {s.moneda} {s.precio}
+                  </td>
                   <td>
                     <span
-                      className={`estado-servicio ${
-                        s.disponible ? 'disponible' : 'no-disponible'
-                      }`}
+                      className={`estado-servicio ${s.disponible ? 'disponible' : 'no-disponible'
+                        }`}
                     >
                       {s.disponible ? 'Disponible' : 'No disponible'}
                     </span>
@@ -520,6 +538,7 @@ export default function ServiciosView({
                       >
                         Editar
                       </button>
+
                       <button
                         type="button"
                         className="btn btn-small btn-danger"
@@ -541,22 +560,33 @@ export default function ServiciosView({
               type="button"
               className="btn btn-small btn-outline"
               disabled={paginaServiciosSegura === 0}
-              onClick={() => setPaginaServicios((p) => Math.max(0, p - 1))}
+              onClick={() =>
+                setPaginaServicios((p) => Math.max(0, p - 1))
+              }
               aria-label="Anterior"
             >
-              â€¹
+              ‹
             </button>
+
             <span className="grafico-pagina-info">
-              {inicioServicios + 1}â€“{Math.min(inicioServicios + SERVICIO_POR_PAGINA, servicios.length)} de {servicios.length}
+              {inicioServicios + 1}–
+              {Math.min(
+                inicioServicios + SERVICIO_POR_PAGINA,
+                servicios.length,
+              )}{' '}
+              de {servicios.length}
             </span>
+
             <button
               type="button"
               className="btn btn-small btn-outline"
-              disabled={paginaServiciosSegura >= totalPaginasServicios - 1}
+              disabled={
+                paginaServiciosSegura >= totalPaginasServicios - 1
+              }
               onClick={() => setPaginaServicios((p) => p + 1)}
               aria-label="Siguiente"
             >
-              â€º
+              ›
             </button>
           </div>
         )}
@@ -578,7 +608,7 @@ export default function ServiciosView({
                 onClick={cancelar}
                 aria-label="Cerrar"
               >
-                âœ•
+                ×
               </button>
             </div>
 
@@ -591,21 +621,27 @@ export default function ServiciosView({
                   required
                   value={formEdit.nombre}
                   onChange={(e) =>
-                    setFormEdit({ ...formEdit, nombre: e.target.value })
+                    setFormEdit({
+                      ...formEdit,
+                      nombre: e.target.value,
+                    })
                   }
                   placeholder="Ej. Blanqueamiento dental"
                 />
               </div>
 
               <div className="campo">
-                <label htmlFor="edit-desc">DescripciÃ³n</label>
+                <label htmlFor="edit-desc">Descripción</label>
                 <textarea
                   id="edit-desc"
                   value={formEdit.descripcion}
                   onChange={(e) =>
-                    setFormEdit({ ...formEdit, descripcion: e.target.value })
+                    setFormEdit({
+                      ...formEdit,
+                      descripcion: e.target.value,
+                    })
                   }
-                  placeholder="Breve descripciÃ³n del servicio"
+                  placeholder="Breve descripción del servicio"
                 />
               </div>
 
@@ -620,7 +656,10 @@ export default function ServiciosView({
                     step="0.01"
                     value={formEdit.precio}
                     onChange={(e) =>
-                      setFormEdit({ ...formEdit, precio: e.target.value })
+                      setFormEdit({
+                        ...formEdit,
+                        precio: e.target.value,
+                      })
                     }
                     placeholder="20"
                   />
@@ -638,7 +677,10 @@ export default function ServiciosView({
                         : monedas[0]?.tipoMoneda || ''
                     }
                     onChange={(e) =>
-                      setFormEdit({ ...formEdit, moneda: e.target.value })
+                      setFormEdit({
+                        ...formEdit,
+                        moneda: e.target.value,
+                      })
                     }
                   >
                     {monedas.length === 0 ? (
@@ -688,7 +730,8 @@ export default function ServiciosView({
                     formEdit.materiales,
                     indice,
                     cambios,
-                    (materiales) => setFormEdit({ ...formEdit, materiales }),
+                    (materiales) =>
+                      setFormEdit({ ...formEdit, materiales }),
                   )
                 }
                 onEliminar={(indice) =>
@@ -723,13 +766,13 @@ export default function ServiciosView({
       <ConfirmarEliminacion
         abierto={!!servicioAEliminar}
         titulo="Eliminar servicio"
-        textoConfirmar="SÃ­, eliminar"
+        textoConfirmar="Sí, eliminar"
         onCancelar={() => setServicioAEliminar(null)}
         onConfirmar={confirmarEliminarServicio}
       >
         {servicioAEliminar && (
           <p>
-            Â¿EstÃ¡s seguro de que deseas borrar el servicio{' '}
+            ¿Estás seguro de que deseas eliminar el servicio{' '}
             <strong>{servicioAEliminar.nombre}</strong>?
           </p>
         )}
@@ -787,7 +830,9 @@ function EditorMateriales({
             <select
               value={material.producto}
               onChange={(e) =>
-                onActualizar(indice, { producto: e.target.value })
+                onActualizar(indice, {
+                  producto: e.target.value,
+                })
               }
               required
             >
