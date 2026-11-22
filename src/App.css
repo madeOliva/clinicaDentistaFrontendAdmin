@@ -2253,3 +2253,39 @@
     width: 100%;
   }
 }
+
+
+/* ===== Divisores del menú lateral ===== */
+
+.sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.5rem;
+}
+
+.sidebar-section-title {
+  padding: 1rem 0.9rem 0.45rem;
+  color: #94a3b8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.sidebar-section .sidebar-link {
+  margin: 0;
+}
+
+/* Menú contraído */
+
+.admin-layout-cerrado .sidebar-section-title {
+  display: none;
+}
+
+.admin-layout-cerrado .sidebar-section {
+  gap: 0.3rem;
+  margin-bottom: 0.5rem;
+}
+

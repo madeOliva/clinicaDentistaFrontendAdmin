@@ -52,7 +52,7 @@ export const OPCIONES_MENU = [
 ] as const
 
 export const OPCIONES_SECUNDARIAS = [
-  { id: 'nomenclador', label: 'Nomenclador', icono: 'moneda' },
+  { id: 'nomenclador', label: 'Nomencladores', icono: 'moneda' },
   { id: 'configuracion', label: 'Configuración', icono: 'config' },
 ] as const
 

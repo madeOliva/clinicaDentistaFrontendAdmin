@@ -8,7 +8,24 @@ import {
 
 import type { Seccion } from './admin'
 import { Icono } from './iconos'
+import type { NombreIcono } from './iconos'
 import { useContacto } from '../contactConfig'
+
+const ICONOS_MENU: Record<string, NombreIcono> = {
+  dashboard: 'home',
+  servicios: 'servicios',
+  clientes: 'clientes',
+  citas: 'citas',
+  inventario: 'inventario',
+  productos: 'productos',
+  movimientos: 'movimientos',
+  stock: 'stock',
+  finanzas: 'dolar',
+  nomenclador: 'nomenclador',
+  monedas: 'monedas',
+  configuracion: 'config',
+  categorias: 'lista',
+}
 
 export default function AdminMenu({
   seccion,
@@ -26,13 +43,38 @@ export default function AdminMenu({
   onToggle: () => void
 }) {
   useContacto()
-  const [abierto, setAbierto] = useState<string | null>(null)
+
+  const [abierto] = useState(true)
+
+  const renderizarOpcion = (
+    id: string,
+    label: string,
+    seleccion: string,
+  ) => {
+    const icono = ICONOS_MENU[id] ?? 'home'
+
+    return (
+      <button
+        key={id}
+        type="button"
+        title={cerrado ? label : undefined}
+        className={`sidebar-link ${String(seccion) === seleccion ? 'active' : ''
+          }`}
+        onClick={() => onSeleccionar(seleccion as Seccion)}
+      >
+        <Icono nombre={icono} />
+
+        <span className="sidebar-texto">
+          {label}
+        </span>
+      </button>
+    )
+  }
 
   return (
     <aside
-      className={`admin-sidebar ${
-        cerrado ? 'admin-sidebar-cerrado' : ''
-      }`}
+      className={`admin-sidebar ${cerrado ? 'admin-sidebar-cerrado' : ''
+        }`}
       onMouseEnter={() => {
         if (cerrado) onToggle()
       }}
@@ -41,171 +83,74 @@ export default function AdminMenu({
       }}
     >
       <nav className="sidebar-menu">
-        {/* Opciones principales */}
+
+        {/* OPCIONES PRINCIPALES */}
         {OPCIONES_MENU.map((opcion: any) => {
-          if (opcion.submenu) {
-            const estaAbierto = abierto === opcion.id
 
+          // INVENTARIO ES UN TÍTULO, NO UN BOTÓN
+          if (opcion.id === 'inventario') {
             return (
-              <div key={opcion.id} className="sidebar-group">
-                <button
-                  title={cerrado ? opcion.label : undefined}
-                  className={`sidebar-link ${
-                    opcion.submenu.some(
-                      (s: any) => s.id === seccion,
-                    )
-                      ? 'active'
-                      : ''
-                  }`}
-                  onClick={() => {
-                    if (cerrado) {
-                      onToggle()
-                      setAbierto(opcion.id)
-                      return
-                    }
+              <div key="inventario">
 
-                    setAbierto(
-                      estaAbierto ? null : opcion.id,
-                    )
-                  }}
-                >
-                  <Icono nombre={opcion.icono} />
-                  <span className="sidebar-texto">
-                    {opcion.label}
-                  </span>
-                </button>
-
-                {!cerrado && estaAbierto && (
-                  <div className="sidebar-submenu">
-                    {opcion.submenu.map((sub: any) => (
-                      <button
-                        key={sub.id}
-                        title={cerrado ? sub.label : undefined}
-                        className={`sidebar-link ${
-                          seccion === sub.id ? 'active' : ''
-                        }`}
-                        onClick={() => onSeleccionar(sub.id)}
-                      >
-                        <span className="sidebar-texto">
-                          {sub.label}
-                        </span>
-                      </button>
-                    ))}
+                {!cerrado && (
+                  <div className="sidebar-section-title">
+                    <span className="sidebar-texto">
+                      Inventario
+                    </span>
                   </div>
+                )}
+
+                {opcion.submenu?.map((sub: any) =>
+                  renderizarOpcion(
+                    sub.id,
+                    sub.label,
+                    sub.id,
+                  ),
                 )}
               </div>
             )
           }
 
-          return (
-            <button
-              key={opcion.id}
-              title={cerrado ? opcion.label : undefined}
-              className={`sidebar-link ${
-                seccion === opcion.id ? 'active' : ''
-              }`}
-              onClick={() => onSeleccionar(opcion.id)}
-            >
-              <Icono nombre={opcion.icono} />
-              <span className="sidebar-texto">
-                {opcion.label}
-              </span>
-            </button>
+          return renderizarOpcion(
+            opcion.id,
+            opcion.label,
+            opcion.id,
           )
         })}
 
-        <div className="sidebar-divider" />
+        {/* NOMENCLADORES ES UN TÍTULO */}
+        <div className="sidebar-section-title">
+          {!cerrado && (
+            <span className="sidebar-texto">
+              Nomencladores
+            </span>
+          )}
+        </div>
 
-        {/* Opciones secundarias */}
-        {OPCIONES_SECUNDARIAS.map((opcion) => {
-          // Nomenclador tendrá un submenú propio.
-          if (opcion.id === 'nomenclador') {
-            const estaAbierto = abierto === 'nomenclador'
+        {/* OPCIONES DE NOMENCLADORES */}
+        {NOMENCLADORES.map((nomenclador) =>
+          renderizarOpcion(
+            nomenclador.id,
+            nomenclador.label,
+            nomenclador.id,
+          ),
+        )}
 
-            const nomencladorActivo = NOMENCLADORES.some(
-              (nomenclador) => nomenclador.id === seccion,
-            )
-
-            return (
-              <div
-                key={opcion.id}
-                className="sidebar-group"
-              >
-                <button
-                  type="button"
-                  title={cerrado ? opcion.label : undefined}
-                  className={`sidebar-link ${
-                    seccion === opcion.id || nomencladorActivo
-                      ? 'active'
-                      : ''
-                  }`}
-                  onClick={() => {
-                    if (cerrado) {
-                      onToggle()
-                      setAbierto('nomenclador')
-                      return
-                    }
-
-                    setAbierto(
-                      estaAbierto ? null : 'nomenclador',
-                    )
-                  }}
-                >
-                  <Icono nombre={opcion.icono} />
-
-                  <span className="sidebar-texto">
-                    {opcion.label}
-                  </span>
-                </button>
-
-                {!cerrado && estaAbierto && (
-                  <div className="sidebar-submenu">
-                    {NOMENCLADORES.map((nomenclador) => (
-                      <button
-                        key={nomenclador.id}
-                        type="button"
-                        className={`sidebar-link ${
-                          seccion === nomenclador.id
-                            ? 'active'
-                            : ''
-                        }`}
-                        onClick={() =>
-                          onSeleccionar(nomenclador.id)
-                        }
-                      >
-                        <span className="sidebar-texto">
-                          {nomenclador.label}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )
-          }
-
-          // Las demás opciones secundarias permanecen normales.
-          return (
-            <button
-              key={opcion.id}
-              title={cerrado ? opcion.label : undefined}
-              className={`sidebar-link ${
-                seccion === opcion.id ? 'active' : ''
-              }`}
-              onClick={() => onSeleccionar(opcion.id)}
-            >
-              <Icono nombre={opcion.icono} />
-
-              <span className="sidebar-texto">
-                {opcion.label}
-              </span>
-            </button>
-          )
-        })}
+        {/* OPCIONES SECUNDARIAS */}
+        {OPCIONES_SECUNDARIAS
+          .filter((opcion) => opcion.id !== 'nomenclador')
+          .map((opcion) =>
+            renderizarOpcion(
+              opcion.id,
+              opcion.label,
+              opcion.id,
+            ),
+          )}
       </nav>
 
-      {/* Pie del menú */}
+      {/* PIE DEL MENÚ */}
       <div className="sidebar-footer">
+
         {onVolverAlSitio && (
           <button
             type="button"
@@ -222,7 +167,10 @@ export default function AdminMenu({
         )}
 
         <div className="admin-user">
-          <span className="admin-avatar">ADM</span>
+
+          <span className="admin-avatar">
+            ADM
+          </span>
 
           <span className="admin-user-info">
             <span className="admin-user-name">
@@ -235,6 +183,7 @@ export default function AdminMenu({
           </span>
 
           <button
+            type="button"
             className="sidebar-logout"
             onClick={onCerrarSesion}
             title="Cerrar sesión"
@@ -242,6 +191,7 @@ export default function AdminMenu({
           >
             <Icono nombre="logout" size={20} />
           </button>
+
         </div>
       </div>
     </aside>
