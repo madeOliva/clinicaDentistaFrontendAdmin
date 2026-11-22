@@ -22,7 +22,89 @@ function primerDiaMes(): string {
   return `${hoyClaveLocal().slice(0, 7)}-01`
 }
 
-function formatearImporte(importe: number, moneda: string): string {
+function fechaLocalClave(fecha: Date): string {
+  const anio = fecha.getFullYear()
+  const mes = String(fecha.getMonth() + 1).padStart(2, '0')
+  const dia = String(fecha.getDate()).padStart(2, '0')
+
+  return `${anio}-${mes}-${dia}`
+}
+
+function obtenerPeriodosComparacion() {
+  const ahora = new Date()
+
+  const inicioActual = new Date(
+    ahora.getFullYear(),
+    ahora.getMonth(),
+    1,
+  )
+
+  const inicioAnterior = new Date(
+    ahora.getFullYear(),
+    ahora.getMonth() - 1,
+    1,
+  )
+
+  const ultimoDiaAnterior = new Date(
+    inicioAnterior.getFullYear(),
+    inicioAnterior.getMonth() + 1,
+    0,
+  ).getDate()
+
+  const diaFinalAnterior = Math.min(
+    ahora.getDate(),
+    ultimoDiaAnterior,
+  )
+
+  const finAnterior = new Date(
+    inicioAnterior.getFullYear(),
+    inicioAnterior.getMonth(),
+    diaFinalAnterior,
+  )
+
+  return {
+    inicioActual: fechaLocalClave(inicioActual),
+    finActual: fechaLocalClave(ahora),
+    inicioAnterior: fechaLocalClave(inicioAnterior),
+    finAnterior: fechaLocalClave(finAnterior),
+  }
+}
+
+function calcularVariacion(
+  actual: number,
+  anterior: number,
+): string {
+  if (anterior === 0) {
+    return actual === 0 ? '0 %' : 'Nuevo'
+  }
+
+  const porcentaje =
+    ((actual - anterior) / Math.abs(anterior)) * 100
+
+  return `${porcentaje > 0 ? '+' : ''}${porcentaje.toFixed(1)} %`
+}
+
+function claseVariacion(
+  actual: number,
+  anterior: number,
+  esIngreso: boolean,
+): string {
+  if (actual === anterior) {
+    return 'finanzas-variacion-igual'
+  }
+
+  const aumento = actual > anterior
+  const favorable = esIngreso ? aumento : !aumento
+
+  return favorable
+    ? 'finanzas-variacion-positivo'
+    : 'finanzas-variacion-negativo'
+}
+
+function formatearImporte(
+  importe: number,
+  moneda: string,
+): string {
   const valor = new Intl.NumberFormat('es-ES', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -39,6 +121,7 @@ function fechaDentroDelPeriodo(
   if (!fecha) return false
 
   const clave = fecha.slice(0, 10)
+
   return clave >= desde && clave <= hasta
 }
 
@@ -48,6 +131,14 @@ interface ResumenMoneda {
   gastos: number
   cantidadPagos: number
   cantidadCompras: number
+}
+
+interface ComparacionMoneda {
+  moneda: string
+  ingresosActuales: number
+  ingresosAnteriores: number
+  gastosActuales: number
+  gastosAnteriores: number
 }
 
 interface MovimientoFinanciero {
@@ -66,6 +157,8 @@ export default function DashboardFinanciero() {
 
   const [desde, setDesde] = useState(primerDiaMes)
   const [hasta, setHasta] = useState(hoyClaveLocal)
+  const [monedaSeleccionada, setMonedaSeleccionada] =
+    useState('TODAS')
 
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
@@ -112,13 +205,18 @@ export default function DashboardFinanciero() {
           setError(
             Array.isArray(mensaje)
               ? mensaje.join(', ')
-              : mensaje || 'No se pudieron cargar los datos financieros.',
+              : mensaje ||
+              'No se pudieron cargar los datos financieros.',
           )
         } else {
-          setError('No se pudieron cargar los datos financieros.')
+          setError(
+            'No se pudieron cargar los datos financieros.',
+          )
         }
       } finally {
-        if (activo) setCargando(false)
+        if (activo) {
+          setCargando(false)
+        }
       }
     }
 
@@ -138,6 +236,7 @@ export default function DashboardFinanciero() {
     )
   }, [monedas])
 
+  // MOVIMIENTOS DEL PERÍODO SELECCIONADO
   const movimientos = useMemo<MovimientoFinanciero[]>(() => {
     const resultado: MovimientoFinanciero[] = []
 
@@ -172,7 +271,13 @@ export default function DashboardFinanciero() {
 
     // GASTOS: compras registradas.
     for (const compra of compras) {
-      if (!fechaDentroDelPeriodo(compra.fechaCompra, desde, hasta)) {
+      if (
+        !fechaDentroDelPeriodo(
+          compra.fechaCompra,
+          desde,
+          hasta,
+        )
+      ) {
         continue
       }
 
@@ -185,7 +290,8 @@ export default function DashboardFinanciero() {
         id: `compra-${compra._id}`,
         tipo: 'Gasto',
         fecha: compra.fechaCompra,
-        descripcion: `Compra: ${compra.producto?.nombre || 'Producto'}`,
+        descripcion: `Compra: ${compra.producto?.nombre || 'Producto'
+          }`,
         moneda,
         importe: Number(compra.total) || 0,
       })
@@ -198,10 +304,63 @@ export default function DashboardFinanciero() {
     )
   }, [citas, compras, desde, hasta, codigoMonedaPorId])
 
+  // MONEDAS DISPONIBLES.
+  // Se consideran todas las operaciones, no solamente las del
+  // rango de fechas del historial, para que la comparación mensual
+  // también pueda filtrarse por moneda.
+  const monedasDisponibles = useMemo(() => {
+    const conjunto = new Set<string>()
+
+    monedas.forEach((moneda) => {
+      if (moneda.tipoMoneda) {
+        conjunto.add(moneda.tipoMoneda)
+      }
+    })
+
+    citas.forEach((cita) => {
+      if (
+        cita.estadoAtencion === 'realizada' &&
+        cita.estadoPago === 'pagado'
+      ) {
+        const codigo = cita.monedaCobro
+          ? codigoMonedaPorId.get(cita.monedaCobro)
+          : undefined
+
+        conjunto.add(codigo || 'SIN MONEDA')
+      }
+    })
+
+    compras.forEach((compra) => {
+      const codigo =
+        compra.monedaCodigo ||
+        compra.moneda?.tipoMoneda ||
+        'SIN MONEDA'
+
+      conjunto.add(codigo)
+    })
+
+    return Array.from(conjunto).sort(
+      (a, b) => a.localeCompare(b),
+    )
+  }, [monedas, citas, compras, codigoMonedaPorId])
+
+  // FILTRO DE MONEDA PARA EL HISTORIAL Y EL RESUMEN.
+  const movimientosFiltrados = useMemo(() => {
+    if (monedaSeleccionada === 'TODAS') {
+      return movimientos
+    }
+
+    return movimientos.filter(
+      (movimiento) =>
+        movimiento.moneda === monedaSeleccionada,
+    )
+  }, [movimientos, monedaSeleccionada])
+
+  // RESUMEN POR MONEDA.
   const resumenPorMoneda = useMemo<ResumenMoneda[]>(() => {
     const resumen = new Map<string, ResumenMoneda>()
 
-    for (const movimiento of movimientos) {
+    for (const movimiento of movimientosFiltrados) {
       if (!resumen.has(movimiento.moneda)) {
         resumen.set(movimiento.moneda, {
           moneda: movimiento.moneda,
@@ -226,14 +385,147 @@ export default function DashboardFinanciero() {
     return Array.from(resumen.values()).sort(
       (a, b) => a.moneda.localeCompare(b.moneda),
     )
-  }, [movimientos])
+  }, [movimientosFiltrados])
 
-  const totalIngresos = movimientos.filter(
-    (m) => m.tipo === 'Ingreso',
+  // COMPARACIÓN DEL MES ACTUAL CONTRA EL MES ANTERIOR.
+  // Compara desde el día 1 hasta hoy contra los mismos días
+  // del mes anterior. Si el mes anterior tiene menos días,
+  // se utiliza su último día disponible.
+  const comparacionPorMoneda = useMemo<
+    ComparacionMoneda[]
+  >(() => {
+    const periodos = obtenerPeriodosComparacion()
+
+    const resumen = new Map<string, ComparacionMoneda>()
+
+    function obtenerResumen(
+      moneda: string,
+    ): ComparacionMoneda {
+      if (!resumen.has(moneda)) {
+        resumen.set(moneda, {
+          moneda,
+          ingresosActuales: 0,
+          ingresosAnteriores: 0,
+          gastosActuales: 0,
+          gastosAnteriores: 0,
+        })
+      }
+
+      return resumen.get(moneda)!
+    }
+
+    // COMPARAR INGRESOS.
+    for (const cita of citas) {
+      if (
+        cita.estadoAtencion !== 'realizada' ||
+        cita.estadoPago !== 'pagado'
+      ) {
+        continue
+      }
+
+      const fecha = cita.fechaRealizacion || cita.fecha
+
+      const perteneceActual = fechaDentroDelPeriodo(
+        fecha,
+        periodos.inicioActual,
+        periodos.finActual,
+      )
+
+      const perteneceAnterior = fechaDentroDelPeriodo(
+        fecha,
+        periodos.inicioAnterior,
+        periodos.finAnterior,
+      )
+
+      // Evita crear tarjetas para monedas sin operaciones
+      // en ninguno de los dos períodos.
+      if (!perteneceActual && !perteneceAnterior) {
+        continue
+      }
+
+      const moneda = cita.monedaCobro
+        ? codigoMonedaPorId.get(cita.monedaCobro) ||
+        'SIN MONEDA'
+        : 'SIN MONEDA'
+
+      if (
+        monedaSeleccionada !== 'TODAS' &&
+        moneda !== monedaSeleccionada
+      ) {
+        continue
+      }
+
+      const importe = Number(cita.precioCobrado) || 0
+      const actual = obtenerResumen(moneda)
+
+      if (perteneceActual) {
+        actual.ingresosActuales += importe
+      }
+
+      if (perteneceAnterior) {
+        actual.ingresosAnteriores += importe
+      }
+    }
+
+    // COMPARAR GASTOS.
+    for (const compra of compras) {
+      const perteneceActual = fechaDentroDelPeriodo(
+        compra.fechaCompra,
+        periodos.inicioActual,
+        periodos.finActual,
+      )
+
+      const perteneceAnterior = fechaDentroDelPeriodo(
+        compra.fechaCompra,
+        periodos.inicioAnterior,
+        periodos.finAnterior,
+      )
+
+      if (!perteneceActual && !perteneceAnterior) {
+        continue
+      }
+
+      const moneda =
+        compra.monedaCodigo ||
+        compra.moneda?.tipoMoneda ||
+        'SIN MONEDA'
+
+      if (
+        monedaSeleccionada !== 'TODAS' &&
+        moneda !== monedaSeleccionada
+      ) {
+        continue
+      }
+
+      const importe = Number(compra.total) || 0
+      const actual = obtenerResumen(moneda)
+
+      if (perteneceActual) {
+        actual.gastosActuales += importe
+      }
+
+      if (perteneceAnterior) {
+        actual.gastosAnteriores += importe
+      }
+    }
+
+    return Array.from(resumen.values()).sort(
+      (a, b) => a.moneda.localeCompare(b.moneda),
+    )
+  }, [
+    citas,
+    compras,
+    codigoMonedaPorId,
+    monedaSeleccionada,
+  ])
+
+  // CANTIDAD DE OPERACIONES, NO SUMAS MONETARIAS.
+  const totalIngresos = movimientosFiltrados.filter(
+    (movimiento) => movimiento.tipo === 'Ingreso',
   ).length
 
-  const totalGastos = movimientos.filter(
-    (m) => m.tipo === 'Gasto',
+  const totalGastos = movimientosFiltrados.filter(
+    (movimiento) => movimiento.tipo === 'Gasto',
   ).length
 
   if (cargando) {
@@ -259,7 +551,9 @@ export default function DashboardFinanciero() {
         <button
           type="button"
           className="finanzas-btn-actualizar"
-          onClick={() => setRecarga((valor) => valor + 1)}
+          onClick={() =>
+            setRecarga((valor) => valor + 1)
+          }
           title="Actualizar información"
           aria-label="Actualizar información"
         >
@@ -280,6 +574,7 @@ export default function DashboardFinanciero() {
             <path d="M5.64 9A8 8 0 0 1 19 7l1 5" />
             <path d="M4 12l1 5a8 8 0 0 0 13.36-2" />
           </svg>
+
           <span>Actualizar</span>
         </button>
       </header>
@@ -287,6 +582,7 @@ export default function DashboardFinanciero() {
       <section className="finanzas-filtros">
         <div>
           <label htmlFor="finanzas-desde">Desde</label>
+
           <input
             id="finanzas-desde"
             type="date"
@@ -298,6 +594,7 @@ export default function DashboardFinanciero() {
 
         <div>
           <label htmlFor="finanzas-hasta">Hasta</label>
+
           <input
             id="finanzas-hasta"
             type="date"
@@ -307,14 +604,39 @@ export default function DashboardFinanciero() {
             onChange={(e) => setHasta(e.target.value)}
           />
         </div>
+
+        <div className="finanzas-filtro-moneda">
+          <label htmlFor="finanzas-moneda">Moneda</label>
+
+          <select
+            id="finanzas-moneda"
+            value={monedaSeleccionada}
+            onChange={(e) =>
+              setMonedaSeleccionada(e.target.value)
+            }
+          >
+            <option value="TODAS">
+              Todas las monedas
+            </option>
+
+            {monedasDisponibles.map((moneda) => (
+              <option key={moneda} value={moneda}>
+                {moneda}
+              </option>
+            ))}
+          </select>
+        </div>
       </section>
 
       {error && (
         <div className="finanzas-error" role="alert">
           {error}
+
           <button
             type="button"
-            onClick={() => setRecarga((valor) => valor + 1)}
+            onClick={() =>
+              setRecarga((valor) => valor + 1)
+            }
           >
             Reintentar
           </button>
@@ -343,6 +665,132 @@ export default function DashboardFinanciero() {
             </article>
           </section>
 
+          {/* COMPARACIÓN MENSUAL */}
+          <section className="finanzas-panel finanzas-comparacion">
+            <div className="finanzas-comparacion-header">
+              <div>
+                <h3>Comparación mensual</h3>
+
+                <p>
+                  Mes actual frente al mismo período del mes
+                  anterior.
+                </p>
+              </div>
+            </div>
+
+            {comparacionPorMoneda.length === 0 ? (
+              <p className="finanzas-vacio">
+                No hay operaciones para comparar en estos
+                períodos.
+              </p>
+            ) : (
+              <div className="finanzas-comparacion-grid">
+                {comparacionPorMoneda.map((item) => {
+                  const balanceActual =
+                    item.ingresosActuales -
+                    item.gastosActuales
+
+                  const balanceAnterior =
+                    item.ingresosAnteriores -
+                    item.gastosAnteriores
+
+                  return (
+                    <article
+                      className="finanzas-comparacion-card"
+                      key={item.moneda}
+                    >
+                      <h4>{item.moneda}</h4>
+
+                      <div className="finanzas-comparacion-columnas">
+                        <div>
+                          <span>Mes actual</span>
+
+                          <strong>
+                            {formatearImporte(
+                              balanceActual,
+                              item.moneda,
+                            )}
+                          </strong>
+                        </div>
+
+                        <div>
+                          <span>Mes anterior</span>
+
+                          <strong>
+                            {formatearImporte(
+                              balanceAnterior,
+                              item.moneda,
+                            )}
+                          </strong>
+                        </div>
+                      </div>
+
+                      <div className="finanzas-comparacion-detalle">
+                        <div>
+                          <div>
+                            <span>Ingresos actuales</span>
+
+                            <strong className="finanzas-verde">
+                              {formatearImporte(
+                                item.ingresosActuales,
+                                item.moneda,
+                              )}
+                            </strong>
+                          </div>
+
+                          <span
+                            className={`finanzas-variacion ${claseVariacion(
+                              item.ingresosActuales,
+                              item.ingresosAnteriores,
+                              true,
+                            )}`}
+                          >
+                            {calcularVariacion(
+                              item.ingresosActuales,
+                              item.ingresosAnteriores,
+                            )}
+                          </span>
+                        </div>
+
+                        <div>
+                          <div>
+                            <span>Gastos actuales</span>
+
+                            <strong className="finanzas-rojo">
+                              {formatearImporte(
+                                item.gastosActuales,
+                                item.moneda,
+                              )}
+                            </strong>
+                          </div>
+
+                          <span
+                            className={`finanzas-variacion ${claseVariacion(
+                              item.gastosActuales,
+                              item.gastosAnteriores,
+                              false,
+                            )}`}
+                          >
+                            {calcularVariacion(
+                              item.gastosActuales,
+                              item.gastosAnteriores,
+                            )}
+                          </span>
+                        </div>
+                      </div>
+
+                      <p className="finanzas-comparacion-nota">
+                        Las variaciones se calculan respecto
+                        al mes anterior.
+                      </p>
+                    </article>
+                  )
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* BALANCE Y GRÁFICO */}
           <div className="finanzas-resumen-graficos">
             <section className="finanzas-panel">
               <h3>Balance por moneda</h3>
@@ -354,7 +802,8 @@ export default function DashboardFinanciero() {
               ) : (
                 <div className="finanzas-tarjetas">
                   {resumenPorMoneda.map((item) => {
-                    const balance = item.ingresos - item.gastos
+                    const balance =
+                      item.ingresos - item.gastos
 
                     return (
                       <article
@@ -373,20 +822,31 @@ export default function DashboardFinanciero() {
                               : 'finanzas-balance-negativo'
                           }
                         >
-                          {formatearImporte(balance, item.moneda)}
+                          {formatearImporte(
+                            balance,
+                            item.moneda,
+                          )}
                         </strong>
 
                         <div className="finanzas-linea">
                           <span>Ingresos</span>
+
                           <strong className="finanzas-verde">
-                            {formatearImporte(item.ingresos, item.moneda)}
+                            {formatearImporte(
+                              item.ingresos,
+                              item.moneda,
+                            )}
                           </strong>
                         </div>
 
                         <div className="finanzas-linea">
                           <span>Gastos</span>
+
                           <strong className="finanzas-rojo">
-                            {formatearImporte(item.gastos, item.moneda)}
+                            {formatearImporte(
+                              item.gastos,
+                              item.moneda,
+                            )}
                           </strong>
                         </div>
 
@@ -412,7 +872,11 @@ export default function DashboardFinanciero() {
                   <h3>Ingresos vs. gastos</h3>
                   <p>Comparación por moneda</p>
                 </div>
-                <span className="finanzas-grafico-icono" aria-hidden="true">
+
+                <span
+                  className="finanzas-grafico-icono"
+                  aria-hidden="true"
+                >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     width="22"
@@ -425,8 +889,20 @@ export default function DashboardFinanciero() {
                     strokeLinejoin="round"
                   >
                     <path d="M3 3v18h18" />
-                    <rect x="7" y="10" width="3" height="7" rx="1" />
-                    <rect x="14" y="5" width="3" height="12" rx="1" />
+                    <rect
+                      x="7"
+                      y="10"
+                      width="3"
+                      height="7"
+                      rx="1"
+                    />
+                    <rect
+                      x="14"
+                      y="5"
+                      width="3"
+                      height="12"
+                      rx="1"
+                    />
                   </svg>
                 </span>
               </div>
@@ -436,6 +912,7 @@ export default function DashboardFinanciero() {
                   <i className="finanzas-punto ingreso" />
                   Ingresos
                 </span>
+
                 <span>
                   <i className="finanzas-punto gasto" />
                   Gastos
@@ -468,17 +945,30 @@ export default function DashboardFinanciero() {
                       >
                         <div className="finanzas-grafico-valores">
                           <span className="finanzas-valor-ingreso">
-                            {formatearImporte(item.ingresos, item.moneda)}
+                            {formatearImporte(
+                              item.ingresos,
+                              item.moneda,
+                            )}
                           </span>
+
                           <span className="finanzas-valor-gasto">
-                            {formatearImporte(item.gastos, item.moneda)}
+                            {formatearImporte(
+                              item.gastos,
+                              item.moneda,
+                            )}
                           </span>
                         </div>
 
                         <div
                           className="finanzas-grafico-barras"
                           role="img"
-                          aria-label={`${item.moneda}: ingresos ${formatearImporte(item.ingresos, item.moneda)}, gastos ${formatearImporte(item.gastos, item.moneda)}`}
+                          aria-label={`${item.moneda}: ingresos ${formatearImporte(
+                            item.ingresos,
+                            item.moneda,
+                          )}, gastos ${formatearImporte(
+                            item.gastos,
+                            item.moneda,
+                          )}`}
                         >
                           <div className="finanzas-barra-contenedor">
                             <div
@@ -486,7 +976,10 @@ export default function DashboardFinanciero() {
                               style={{
                                 height: `${porcentajeIngresos}%`,
                               }}
-                              title={`Ingresos: ${formatearImporte(item.ingresos, item.moneda)}`}
+                              title={`Ingresos: ${formatearImporte(
+                                item.ingresos,
+                                item.moneda,
+                              )}`}
                             />
                           </div>
 
@@ -496,7 +989,10 @@ export default function DashboardFinanciero() {
                               style={{
                                 height: `${porcentajeGastos}%`,
                               }}
-                              title={`Gastos: ${formatearImporte(item.gastos, item.moneda)}`}
+                              title={`Gastos: ${formatearImporte(
+                                item.gastos,
+                                item.moneda,
+                              )}`}
                             />
                           </div>
                         </div>
@@ -509,18 +1005,20 @@ export default function DashboardFinanciero() {
               )}
 
               <p className="finanzas-grafico-nota">
-                Cada moneda utiliza su propia escala para comparar sus
-                ingresos y gastos sin mezclarlos.
+                Cada moneda utiliza su propia escala para
+                comparar sus ingresos y gastos sin mezclarlos.
               </p>
             </section>
           </div>
 
+          {/* HISTORIAL FINANCIERO */}
           <section className="finanzas-panel">
             <h3>Historial financiero</h3>
 
-            {movimientos.length === 0 ? (
+            {movimientosFiltrados.length === 0 ? (
               <p className="finanzas-vacio">
-                No hay operaciones para las fechas seleccionadas.
+                No hay operaciones para las fechas y moneda
+                seleccionadas.
               </p>
             ) : (
               <div className="finanzas-tabla-contenedor">
@@ -536,9 +1034,12 @@ export default function DashboardFinanciero() {
                   </thead>
 
                   <tbody>
-                    {movimientos.map((movimiento) => (
+                    {movimientosFiltrados.map((movimiento) => (
                       <tr key={movimiento.id}>
-                        <td>{movimiento.fecha.slice(0, 10)}</td>
+                        <td>
+                          {movimiento.fecha.slice(0, 10)}
+                        </td>
+
                         <td>
                           <span
                             className={
@@ -550,8 +1051,10 @@ export default function DashboardFinanciero() {
                             {movimiento.tipo}
                           </span>
                         </td>
+
                         <td>{movimiento.descripcion}</td>
                         <td>{movimiento.moneda}</td>
+
                         <td
                           className={
                             movimiento.tipo === 'Ingreso'
@@ -576,4 +1079,3 @@ export default function DashboardFinanciero() {
     </div>
   )
 }
-
