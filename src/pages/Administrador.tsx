@@ -17,6 +17,7 @@ import CategoriasView from '../admin/nomencladores/CategoriasView'
 import MovimientosView from '../admin/movimientos/MovimientosView'
 import ComprasView from '../admin/compras/ComprasView'
 import DashboardFinanciero from '../admin/DashboardFinanciero'
+import NotificacionesView from '../admin/NotificacionesView'
 
 export default function Administrador({
   onVolverAlSitio,
@@ -62,7 +63,11 @@ export default function Administrador({
           className="admin-contenido"
           onClick={() => setMenuCerrado(true)}
         >
-          <AdminNavbar />
+          <AdminNavbar
+            onNotificaciones={() =>
+              admin.setSeccion('notificaciones')
+            }
+          />
 
           <div className="admin-pagina">
             {admin.seccion === 'dashboard' && (
@@ -127,6 +132,19 @@ export default function Administrador({
                 onRegistrarPago={admin.registrarPagoCita}
                 onRevision={admin.revisar}
                 onMostrarModal={mostrarModal}
+              />
+            )}
+
+            {admin.seccion === 'notificaciones' && (
+              <NotificacionesView
+                citas={admin.citas}
+                clientes={admin.clientes}
+                serviciosBackend={admin.serviciosBackend}
+                cargando={admin.cargandoDashboard}
+                datosCargados={admin.datosCargados}
+                error={admin.errorDashboard}
+                onReintentar={admin.revisar}
+                onIrACitas={() => admin.setSeccion('citas')}
               />
             )}
 

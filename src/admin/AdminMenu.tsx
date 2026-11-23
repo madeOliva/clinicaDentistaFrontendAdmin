@@ -1,5 +1,4 @@
 
-import { useState } from 'react'
 import {
   OPCIONES_MENU,
   OPCIONES_SECUNDARIAS,
@@ -16,6 +15,7 @@ const ICONOS_MENU: Record<string, NombreIcono> = {
   servicios: 'servicios',
   clientes: 'clientes',
   citas: 'citas',
+  notificaciones: 'campana',
   inventario: 'inventario',
   productos: 'productos',
   movimientos: 'movimientos',
@@ -43,8 +43,6 @@ export default function AdminMenu({
   onToggle: () => void
 }) {
   useContacto()
-
-  const [abierto] = useState(true)
 
   const renderizarOpcion = (
     id: string,
