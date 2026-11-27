@@ -36,13 +36,13 @@
 
 .finanzas-header h2 {
     margin: 0;
-    color: #1e293b;
+    color: var(--color-azul-oscuro);
     font-size: 1.6rem;
 }
 
 .finanzas-header p {
     margin: 0.4rem 0 0;
-    color: #64748b;
+    color: var(--color-texto-suave);
     font-size: 0.9rem;
 }
 
@@ -54,8 +54,8 @@
     padding: 0.7rem 1rem;
     border: none;
     border-radius: 10px;
-    background: #2563eb;
-    color: #fff;
+    background: var(--color-azul);
+    color: var(--color-blanco);
     font-size: 0.88rem;
     font-weight: 600;
     cursor: pointer;
@@ -63,7 +63,7 @@
 }
 
 .finanzas-btn-actualizar:hover {
-    background: #1d4ed8;
+    background: var(--color-azul-oscuro);
     transform: translateY(-1px);
 }
 
@@ -82,7 +82,7 @@
     gap: 1rem;
     padding: 1rem;
     background: white;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--color-azul-claro);
     border-radius: 12px;
 }
 
@@ -93,7 +93,7 @@
 }
 
 .finanzas-filtros label {
-    color: #475569;
+    color: var(--color-texto-suave);
     font-size: 0.85rem;
     font-weight: 600;
 }
@@ -101,9 +101,9 @@
 .finanzas-filtros input {
     min-width: 180px;
     padding: 0.65rem;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--color-azul-claro);
     border-radius: 7px;
-    color: #334155;
+    color: var(--color-azul-oscuro);
     background: white;
     font: inherit;
 }
@@ -124,19 +124,19 @@
     gap: 0.45rem;
     padding: 1.25rem;
     background: white;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--color-azul-claro);
     border-radius: 12px;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 .finanzas-indicador span {
-    color: #64748b;
+    color: var(--color-texto-suave);
     font-size: 0.88rem;
     font-weight: 500;
 }
 
 .finanzas-indicador strong {
-    color: #1e293b;
+    color: var(--color-azul-oscuro);
     font-size: 1.8rem;
 }
 
@@ -155,14 +155,14 @@
     box-sizing: border-box;
     padding: 1.25rem;
     background: white;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--color-azul-claro);
     border-radius: 12px;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 .finanzas-panel h3 {
     margin: 0 0 1.2rem;
-    color: #1e293b;
+    color: var(--color-azul-oscuro);
     font-size: 1.1rem;
 }
 
@@ -208,8 +208,8 @@
     min-width: 0;
     box-sizing: border-box;
     padding: 1.2rem;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--color-bg);
+    border: 1px solid var(--color-azul-claro);
     border-radius: 10px;
 }
 
@@ -222,12 +222,12 @@
 
 .finanzas-moneda-titulo h4 {
     margin: 0;
-    color: #1e293b;
+    color: var(--color-azul-oscuro);
     font-size: 1.1rem;
 }
 
 .finanzas-moneda-titulo span {
-    color: #64748b;
+    color: var(--color-texto-suave);
     font-size: 0.82rem;
 }
 
@@ -242,28 +242,28 @@
     align-items: center;
     gap: 1rem;
     padding-top: 0.65rem;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid var(--color-azul-claro);
     font-size: 0.88rem;
 }
 
 .finanzas-linea span {
-    color: #64748b;
+    color: var(--color-texto-suave);
 }
 
 .finanzas-verde {
-    color: #15803d !important;
+    color: var(--color-verde) !important;
 }
 
 .finanzas-rojo {
-    color: #dc2626 !important;
+    color: var(--color-rojo) !important;
 }
 
 .finanzas-balance-positivo {
-    color: #15803d;
+    color: var(--color-verde);
 }
 
 .finanzas-balance-negativo {
-    color: #dc2626;
+    color: var(--color-rojo);
 }
 
 /* =========================================
@@ -301,8 +301,8 @@
     width: 42px;
     height: 42px;
     flex-shrink: 0;
-    color: #2563eb;
-    background: #eff6ff;
+    color: var(--color-azul);
+    background: var(--color-bg);
     border-radius: 12px;
 }
 
@@ -319,7 +319,7 @@
     display: flex;
     align-items: center;
     gap: 0.45rem;
-    color: #64748b;
+    color: var(--color-texto-suave);
     font-size: 0.82rem;
 }
 
@@ -330,11 +330,11 @@
 }
 
 .finanzas-punto.ingreso {
-    background: #16a34a;
+    background: var(--color-verde);
 }
 
 .finanzas-punto.gasto {
-    background: #dc2626;
+    background: var(--color-rojo);
 }
 
 /* Barras */
@@ -347,7 +347,7 @@
     flex: 1;
     min-height: 230px;
     padding: 1rem 0 0.5rem;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--color-azul-claro);
 }
 
 .finanzas-grafico-grupo {
@@ -371,12 +371,12 @@
 }
 
 .finanzas-valor-ingreso {
-    color: #16a34a;
+    color: var(--color-verde);
     overflow-wrap: anywhere;
 }
 
 .finanzas-valor-gasto {
-    color: #dc2626;
+    color: var(--color-rojo);
     overflow-wrap: anywhere;
 }
 
@@ -405,15 +405,15 @@
 }
 
 .finanzas-barra.ingreso {
-    background: linear-gradient(180deg, #4ade80, #16a34a);
+    background: linear-gradient(180deg, #86efac, var(--color-verde));
 }
 
 .finanzas-barra.gasto {
-    background: linear-gradient(180deg, #f87171, #dc2626);
+    background: linear-gradient(180deg, #fca5a5, var(--color-rojo));
 }
 
 .finanzas-grafico-grupo>strong {
-    color: #475569;
+    color: var(--color-texto-suave);
     font-size: 0.85rem;
 }
 
@@ -443,23 +443,23 @@
 .finanzas-tabla th,
 .finanzas-tabla td {
     padding: 0.9rem 0.8rem;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--color-azul-claro);
 }
 
 .finanzas-tabla th {
-    color: #64748b;
-    background: #f8fafc;
+    color: var(--color-texto-suave);
+    background: var(--color-bg);
     font-size: 0.82rem;
     font-weight: 600;
 }
 
 .finanzas-tabla td {
-    color: #334155;
+    color: var(--color-azul-oscuro);
     font-size: 0.88rem;
 }
 
 .finanzas-tabla tbody tr:hover {
-    background: #f8fafc;
+    background: var(--color-bg);
 }
 
 /* Etiquetas */
@@ -474,12 +474,12 @@
 }
 
 .finanzas-etiqueta-ingreso {
-    color: #15803d;
+    color: var(--color-verde);
     background: #dcfce7;
 }
 
 .finanzas-etiqueta-gasto {
-    color: #b91c1c;
+    color: var(--color-rojo);
     background: #fee2e2;
 }
 
@@ -490,7 +490,7 @@
 .finanzas-vacio,
 .finanzas-estado {
     padding: 1.5rem;
-    color: #64748b;
+    color: var(--color-texto-suave);
     text-align: center;
 }
 
@@ -509,7 +509,7 @@
 .finanzas-error button {
     padding: 0.55rem 0.8rem;
     color: white;
-    background: #dc2626;
+    background: var(--color-rojo);
     border: none;
     border-radius: 6px;
     cursor: pointer;
@@ -593,17 +593,17 @@
 .finanzas-filtro-moneda label {
     font-size: 0.85rem;
     font-weight: 600;
-    color: #475569;
+    color: var(--color-texto-suave);
 }
 
 .finanzas-filtro-moneda select {
     width: 100%;
     min-height: 42px;
     padding: 0.65rem 0.8rem;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--color-azul-claro);
     border-radius: 8px;
-    background: #fff;
-    color: #1e293b;
+    background: var(--color-blanco);
+    color: var(--color-azul-oscuro);
     font-size: 0.9rem;
     outline: none;
     cursor: pointer;
@@ -611,7 +611,7 @@
 }
 
 .finanzas-filtro-moneda select:focus {
-    border-color: #3b82f6;
+    border-color: var(--color-azul);
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
 }
 
@@ -632,7 +632,7 @@
 
 .finanzas-comparacion-header p {
     margin: 0;
-    color: #64748b;
+    color: var(--color-texto-suave);
     font-size: 0.88rem;
 }
 
@@ -645,14 +645,14 @@
 .finanzas-comparacion-card {
     min-width: 0;
     padding: 1.1rem;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--color-azul-claro);
     border-radius: 12px;
-    background: #fff;
+    background: var(--color-blanco);
 }
 
 .finanzas-comparacion-card h4 {
     margin: 0 0 1rem;
-    color: #1e293b;
+    color: var(--color-azul-oscuro);
     font-size: 1.05rem;
 }
 
@@ -661,7 +661,7 @@
     grid-template-columns: 1fr 1fr;
     gap: 0.8rem;
     padding-bottom: 1rem;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--color-azul-claro);
 }
 
 .finanzas-comparacion-columnas>div {
@@ -672,12 +672,12 @@
 }
 
 .finanzas-comparacion-columnas span {
-    color: #64748b;
+    color: var(--color-texto-suave);
     font-size: 0.82rem;
 }
 
 .finanzas-comparacion-columnas strong {
-    color: #1e293b;
+    color: var(--color-azul-oscuro);
     font-size: 1rem;
     overflow-wrap: anywhere;
 }
@@ -703,7 +703,7 @@
 }
 
 .finanzas-comparacion-detalle>div>div span {
-    color: #64748b;
+    color: var(--color-texto-suave);
     font-size: 0.82rem;
 }
 
@@ -724,24 +724,24 @@
 }
 
 .finanzas-variacion-positivo {
-    color: #15803d;
+    color: var(--color-verde);
     background: #dcfce7;
 }
 
 .finanzas-variacion-negativo {
-    color: #b91c1c;
+    color: var(--color-rojo);
     background: #fee2e2;
 }
 
 .finanzas-variacion-igual {
-    color: #475569;
-    background: #f1f5f9;
+    color: var(--color-texto-suave);
+    background: var(--color-bg);
 }
 
 .finanzas-comparacion-nota {
     margin: 1rem 0 0;
     padding-top: 0.8rem;
-    border-top: 1px solid #f1f5f9;
+    border-top: 1px solid var(--color-bg);
     color: #94a3b8;
     font-size: 0.75rem;
 }
@@ -754,4 +754,22 @@
     .finanzas-comparacion-columnas {
         gap: 0.5rem;
     }
+}
+
+/* =========================================
+   FECHAS Y SELECTOR DE MONEDA EN NEGRO
+========================================= */
+
+/* Fechas: inputs del filtro y columna Fecha del historial */
+
+.finanzas-filtros input,
+.finanzas-tabla td:first-child {
+    color: #000 !important;
+}
+
+/* Selector "Todas las monedas" */
+
+.finanzas-filtro-moneda select,
+.finanzas-filtro-moneda select option {
+    color: #000 !important;
 }

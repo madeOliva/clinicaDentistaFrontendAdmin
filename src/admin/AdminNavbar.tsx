@@ -1,7 +1,11 @@
 
 import './AdminNavbar.css'
 
-export default function AdminNavbar() {
+export default function AdminNavbar({
+  onNotificaciones,
+}: {
+  onNotificaciones?: () => void
+}) {
   return (
     <header className="admin-topbar">
       <div className="admin-topbar-buscador">
@@ -21,6 +25,7 @@ export default function AdminNavbar() {
           type="button"
           className="admin-topbar-notificaciones"
           aria-label="Notificaciones"
+          onClick={onNotificaciones}
         >
           <svg viewBox="0 0 24 24">
             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
