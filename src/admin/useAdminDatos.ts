@@ -23,6 +23,12 @@ import {
   deleteMoneda,
   realizarCita,
   registrarPagoCita as registrarPagoCitaApi,
+  iniciarSesionBackend,
+  getUsuarios,
+  createUsuario,
+  updateUsuario,
+  deleteUsuario,
+  AUTH_TOKEN_KEY,
 } from '../api'
 
 import type {
@@ -34,15 +40,12 @@ import type {
   DiaInhabilitadoBackend,
   MonedaBackend,
   ServicioBackend,
+  UsuarioBackend,
+  UsuarioNuevo,
+  UsuarioActualizacion,
 } from '../api'
 
 import type { Servicio } from '../types'
-
-import {
-  CONTRASEÑA,
-  LOGIN_STORAGE_KEY,
-  USUARIO,
-} from './admin'
 
 import type {
   ModalResultado,
@@ -51,7 +54,7 @@ import type {
 
 export function useAdminDatos() {
   const [autenticado, setAutenticado] = useState(
-    () => localStorage.getItem(LOGIN_STORAGE_KEY) === 'true'
+    () => Boolean(localStorage.getItem(AUTH_TOKEN_KEY))
   )
 
   const [seccion, setSeccion] = useState<Seccion>('dashboard')
@@ -62,6 +65,10 @@ export function useAdminDatos() {
   const [clientes, setClientes] = useState<ClienteBackend[]>([])
   const [citas, setCitas] = useState<CitaBackend[]>([])
   const [diasInhabilitados, setDiasInhabilitados] = useState<DiaInhabilitadoBackend[]>([])
+
+  const [usuarios, setUsuarios] = useState<UsuarioBackend[]>([])
+  const [cargandoUsuarios, setCargandoUsuarios] = useState(false)
+  const [errorUsuarios, setErrorUsuarios] = useState('')
 
   const [diaModal, setDiaModal] = useState<{
     fecha: string
@@ -84,6 +91,54 @@ export function useAdminDatos() {
   const revisar = useCallback(() => {
     setRevisionDashboard((prev) => prev + 1)
   }, [])
+
+  // ==========================================
+  // USUARIOS
+  // ==========================================
+
+  const cargarUsuarios = useCallback(async () => {
+    setCargandoUsuarios(true)
+    setErrorUsuarios('')
+
+    try {
+      const data = await getUsuarios()
+      setUsuarios(data)
+    } catch (error: any) {
+      setErrorUsuarios(
+        error.response?.data?.message ??
+        'No se pudieron cargar los usuarios.',
+      )
+    } finally {
+      setCargandoUsuarios(false)
+    }
+  }, [])
+
+  // Crear usuario
+  const agregarUsuario = useCallback(
+    async (datos: UsuarioNuevo) => {
+      await createUsuario(datos)
+      await cargarUsuarios()
+    },
+    [cargarUsuarios],
+  )
+
+  // Editar usuario
+  const modificarUsuario = useCallback(
+    async (id: string, datos: UsuarioActualizacion) => {
+      await updateUsuario(id, datos)
+      await cargarUsuarios()
+    },
+    [cargarUsuarios],
+  )
+
+  // Eliminar usuario
+  const eliminarUsuario = useCallback(
+    async (id: string) => {
+      await deleteUsuario(id)
+      await cargarUsuarios()
+    },
+    [cargarUsuarios],
+  )
 
   // ==========================================
   // CARGAR DATOS DEL BACKEND
@@ -175,24 +230,28 @@ export function useAdminDatos() {
   }, [autenticado, revisionDashboard])
 
   // ==========================================
-  // AUTENTICACIÓN
+  // AUTENTICACIÓN CON EL BACKEND
   // ==========================================
 
   const iniciarSesion = useCallback(
-    (usuario: string, contraseña: string): boolean => {
-      if (usuario === USUARIO && contraseña === CONTRASEÑA) {
-        localStorage.setItem(LOGIN_STORAGE_KEY, 'true')
-        setAutenticado(true)
-        return true
+    async (nombre: string, contraseña: string): Promise<void> => {
+      const respuesta = await iniciarSesionBackend({
+        nombre,
+        password: contraseña,
+      })
+
+      if (!respuesta.access_token) {
+        throw new Error('El servidor no devolvió un token de acceso.')
       }
 
-      return false
+      localStorage.setItem(AUTH_TOKEN_KEY, respuesta.access_token)
+      setAutenticado(true)
     },
     []
   )
 
   const cerrarSesion = useCallback(() => {
-    localStorage.removeItem(LOGIN_STORAGE_KEY)
+    localStorage.removeItem(AUTH_TOKEN_KEY)
     setAutenticado(false)
     setSeccion('dashboard')
   }, [])
@@ -426,6 +485,14 @@ export function useAdminDatos() {
 
     servicios,
     serviciosBackend,
+
+    usuarios,
+    cargandoUsuarios,
+    errorUsuarios,
+    cargarUsuarios,
+    agregarUsuario,
+    modificarUsuario,
+    eliminarUsuario,
     monedas,
     clientes,
     citas,

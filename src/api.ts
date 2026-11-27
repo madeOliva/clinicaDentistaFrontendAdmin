@@ -8,6 +8,112 @@ export const api = axios.create({
   baseURL: API_URL,
 })
 
+const AUTH_TOKEN_KEY = 'clinica-sonrisa-auth-token'
+
+export { AUTH_TOKEN_KEY }
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem(AUTH_TOKEN_KEY)
+
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+
+  return config
+})
+
+export interface LoginDatos {
+  nombre: string
+  password: string
+}
+
+export interface LoginRespuesta {
+  message: string
+  access_token: string
+  user: unknown
+}
+
+export async function iniciarSesionBackend(
+  datos: LoginDatos
+): Promise<LoginRespuesta> {
+  const { data } = await api.post<LoginRespuesta>(
+    '/auth/login',
+    datos
+  )
+
+  return data
+}
+
+
+// ==========================================
+// USUARIOS
+// ==========================================
+
+export type RolUsuario = 'admin' | 'user'
+
+export interface UsuarioBackend {
+  _id: string
+  nombre: string
+  telefono: string
+  role: RolUsuario
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface UsuarioNuevo {
+  nombre: string
+  telefono: string
+  password: string
+}
+
+export interface UsuarioActualizacion {
+  nombre?: string
+  telefono?: string
+  password?: string
+}
+
+
+// ==========================================
+// CRUD DE USUARIOS
+// ==========================================
+
+// Listar usuarios
+export async function getUsuarios(): Promise<UsuarioBackend[]> {
+  const { data } = await api.get<UsuarioBackend[]>('/auth/users')
+  return data
+}
+
+// Crear usuario
+export async function createUsuario(
+  datos: UsuarioNuevo,
+): Promise<{ message: string; user: UsuarioBackend }> {
+  const { data } = await api.post<{ message: string; user: UsuarioBackend }>(
+    '/auth/register',
+    datos,
+  )
+
+  return data
+}
+
+// Editar usuario
+export async function updateUsuario(
+  id: string,
+  datos: UsuarioActualizacion,
+): Promise<UsuarioBackend> {
+  const { data } = await api.patch<UsuarioBackend>(
+    `/auth/users/${id}`,
+    datos,
+  )
+
+  return data
+}
+
+// Eliminar usuario
+export async function deleteUsuario(id: string): Promise<void> {
+  await api.delete(`/auth/users/${id}`)
+}
+
+
 // ==========================================
 // SERVICIOS
 // ==========================================

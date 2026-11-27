@@ -17,6 +17,8 @@ import CategoriasView from '../admin/nomencladores/CategoriasView'
 import MovimientosView from '../admin/movimientos/MovimientosView'
 import ComprasView from '../admin/compras/ComprasView'
 import DashboardFinanciero from '../admin/DashboardFinanciero'
+import UsuariosView from '../admin/UsuariosView'
+
 
 export default function Administrador({
   onVolverAlSitio,
@@ -108,6 +110,19 @@ export default function Administrador({
                 onEliminarCliente={admin.eliminarCliente}
                 onModificarCliente={admin.modificarCliente}
                 onRevision={admin.revisar}
+                onMostrarModal={mostrarModal}
+              />
+            )}
+
+            {admin.seccion === 'usuarios' && (
+              <UsuariosView
+                usuarios={admin.usuarios}
+                cargando={admin.cargandoUsuarios}
+                error={admin.errorUsuarios}
+                onCargarUsuarios={admin.cargarUsuarios}
+                onAgregarUsuario={admin.agregarUsuario}
+                onModificarUsuario={admin.modificarUsuario}
+                onEliminarUsuario={admin.eliminarUsuario}
                 onMostrarModal={mostrarModal}
               />
             )}

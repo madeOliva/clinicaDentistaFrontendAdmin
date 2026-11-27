@@ -36,6 +36,7 @@ export const OPCIONES_MENU = [
   { id: 'dashboard', label: 'Dashboard', icono: 'home' },
   { id: 'servicios', label: 'Servicios', icono: 'servicios' },
   { id: 'clientes', label: 'Clientes', icono: 'clientes' },
+  { id: 'usuarios', label: 'Usuarios', icono: 'clientes' },
   { id: 'citas', label: 'Citas', icono: 'citas' },
   {
     id: 'inventario',
