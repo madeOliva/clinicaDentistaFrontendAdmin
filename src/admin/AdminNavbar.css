@@ -20,39 +20,20 @@
     gap: 22px;
 }
 
-.admin-topbar-buscador {
-    flex: 1;
-    max-width: 280px;
-    height: 36px;
-    padding: 0 12px;
+.admin-topbar-marca {
     display: flex;
     align-items: center;
-    gap: 9px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
+    min-width: 0;
 }
 
-.admin-topbar-buscador svg {
-    width: 17px;
-    height: 17px;
-    fill: none;
-    stroke: #64748b;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-}
-
-.admin-topbar-buscador input {
-    width: 100%;
-    border: none;
-    outline: none;
-    background: transparent;
-    color: #334155;
-    font-size: 0.85rem;
-}
-
-.admin-topbar-buscador input::placeholder {
-    color: #94a3b8;
+.admin-topbar-clinica {
+    color: #0f172a;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .admin-topbar-notificaciones {
@@ -135,6 +116,56 @@
     stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
+    transition: transform 0.15s ease;
+}
+
+.admin-topbar-flecha.abierta {
+    transform: rotate(180deg);
+}
+
+.admin-topbar-perfil-wrap {
+    position: relative;
+}
+
+.admin-topbar-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 40;
+    min-width: 170px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+}
+
+.admin-topbar-menu button {
+    width: 100%;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #334155;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+}
+
+.admin-topbar-menu button:hover {
+    background: #f1f5f9;
+}
+
+.admin-topbar-menu .admin-topbar-menu-salir {
+    color: #dc2626;
+}
+
+.admin-topbar-menu .admin-topbar-menu-salir:hover {
+    background: #fef2f2;
 }
 
 @media (max-width: 650px) {
@@ -147,8 +178,8 @@
         gap: 12px;
     }
 
-    .admin-topbar-buscador {
-        max-width: none;
+    .admin-topbar-clinica {
+        font-size: 1.05rem;
     }
 
     .admin-topbar-nombre,

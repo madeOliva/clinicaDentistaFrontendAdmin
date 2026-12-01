@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { CLINIC } from './config'
 import { getConfiguracion, updateConfiguracion } from './api'
@@ -93,6 +93,7 @@ interface ContactoContextValue {
   contacto: ContactoConfig
   actualizarContacto: (campos: Partial<ContactoConfig>) => Promise<boolean>
   restablecerContacto: () => Promise<boolean>
+  recargarContacto: () => Promise<void>
 }
 
 const ContactoContext = createContext<ContactoContextValue | undefined>(undefined)
@@ -103,6 +104,15 @@ export function ContactoProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(contacto))
   }, [contacto])
+
+  const recargarContacto = useCallback(async () => {
+    try {
+      const config = await getConfiguracion()
+      setContacto(aContactoConfig(config))
+    } catch {
+      // Se mantiene el valor local cuando el backend no responde
+    }
+  }, [])
 
   useEffect(() => {
     let activo = true
@@ -138,7 +148,14 @@ export function ContactoProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <ContactoContext.Provider value={{ contacto, actualizarContacto, restablecerContacto }}>
+    <ContactoContext.Provider
+      value={{
+        contacto,
+        actualizarContacto,
+        restablecerContacto,
+        recargarContacto,
+      }}
+    >
       {children}
     </ContactoContext.Provider>
   )

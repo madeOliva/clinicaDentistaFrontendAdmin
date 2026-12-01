@@ -4,20 +4,23 @@ export type NombreIcono =
   | 'home'
   | 'servicios'
   | 'clientes'
+  | 'usuarios'
   | 'citas'
   | 'campana'
   | 'inventario'
   | 'productos'
+  | 'compras'
   | 'movimientos'
   | 'stock'
-  | 'dolar'
+  | 'finanzas'
   | 'nomenclador'
   | 'monedas'
-  | 'config'
+  | 'ajustes'
   | 'logout'
   | 'menu'
   | 'muela'
   | 'lista'
+  | 'categorias'
 
 export function Icono({ nombre, size = 18 }: { nombre: NombreIcono; size?: number }) {
   const caminos: Record<NombreIcono, ReactElement> = {
@@ -59,6 +62,22 @@ export function Icono({ nombre, size = 18 }: { nombre: NombreIcono; size?: numbe
       </>
     ),
 
+    usuarios: (
+      <>
+        <circle cx="9" cy="7" r="4" />
+        <path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" />
+        <path d="M19 8v6" />
+        <path d="M22 11h-6" />
+      </>
+    ),
+
+    categorias: (
+      <>
+        <path d="M20.59 13.41 12 22l-9-9V3h10l7.59 7.59a2 2 0 0 1 0 2.82Z" />
+        <circle cx="7.5" cy="7.5" r="1.5" />
+      </>
+    ),
+
     citas: (
       <>
         <rect x="3" y="5" width="18" height="16" rx="2" />
@@ -85,10 +104,18 @@ export function Icono({ nombre, size = 18 }: { nombre: NombreIcono; size?: numbe
 
     productos: (
       <>
-        <path d="M4 4h16v16H4z" />
-        <path d="M4 9h16" />
-        <path d="M9 4v5" />
-        <path d="m8 14 2 2 4-4" />
+        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+        <path d="m3.3 7 8.7 5 8.7-5" />
+        <path d="M12 22V12" />
+        <path d="m7.5 4.27 9 5.15" />
+      </>
+    ),
+
+    compras: (
+      <>
+        <circle cx="8" cy="21" r="1" />
+        <circle cx="19" cy="21" r="1" />
+        <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
       </>
     ),
 
@@ -110,10 +137,12 @@ export function Icono({ nombre, size = 18 }: { nombre: NombreIcono; size?: numbe
       </>
     ),
 
-    dolar: (
+    finanzas: (
       <>
-        <path d="M12 2v20" />
-        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H7" />
+        <path d="M3 3v18h18" />
+        <rect x="7" y="12" width="3" height="6" />
+        <rect x="12" y="8" width="3" height="10" />
+        <rect x="17" y="4" width="3" height="14" />
       </>
     ),
 
@@ -135,10 +164,17 @@ export function Icono({ nombre, size = 18 }: { nombre: NombreIcono; size?: numbe
       </>
     ),
 
-    config: (
+    ajustes: (
       <>
-        <circle cx="12" cy="12" r="3" />
-        <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z" />
+        <path d="M4 21v-7" />
+        <path d="M4 10V3" />
+        <path d="M12 21v-9" />
+        <path d="M12 8V3" />
+        <path d="M20 21v-5" />
+        <path d="M20 12V3" />
+        <path d="M1 14h6" />
+        <path d="M9 8h6" />
+        <path d="M17 16h6" />
       </>
     ),
 

@@ -12,6 +12,9 @@ const AUTH_TOKEN_KEY = 'clinica-sonrisa-auth-token'
 
 export { AUTH_TOKEN_KEY }
 
+// Evento que avisa a la aplicación cuando la sesión deja de ser válida.
+export const SESION_EXPIRADA_EVENTO = 'clinica-sesion-expirada'
+
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem(AUTH_TOKEN_KEY)
 
@@ -22,15 +25,38 @@ api.interceptors.request.use((config) => {
   return config
 })
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    // Si el backend rechaza el token, se cierra la sesión en el cliente.
+    if (
+      error.response?.status === 401 &&
+      localStorage.getItem(AUTH_TOKEN_KEY)
+    ) {
+      localStorage.removeItem(AUTH_TOKEN_KEY)
+      window.dispatchEvent(new Event(SESION_EXPIRADA_EVENTO))
+    }
+
+    return Promise.reject(error)
+  }
+)
+
 export interface LoginDatos {
   nombre: string
   password: string
 }
 
+export interface UsuarioSesion {
+  _id?: string
+  nombre: string
+  telefono?: string
+  role?: RolUsuario
+}
+
 export interface LoginRespuesta {
   message: string
   access_token: string
-  user: unknown
+  user: UsuarioSesion
 }
 
 export async function iniciarSesionBackend(
@@ -42,6 +68,17 @@ export async function iniciarSesionBackend(
   )
 
   return data
+}
+
+// Cierra la sesión en el backend. Si el endpoint todavía no existe
+// (el logout aún no está implementado allí), no bloquea el cierre local.
+export async function cerrarSesionBackend(): Promise<void> {
+  try {
+    await api.post('/auth/logout')
+  } catch {
+    // El backend todavía no implementa el logout; el cierre de sesión
+    // se completa igualmente en el cliente.
+  }
 }
 
 

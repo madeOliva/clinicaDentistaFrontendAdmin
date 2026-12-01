@@ -53,7 +53,6 @@ export const OPCIONES_MENU = [
       { id: 'movimientos', label: 'Movimientos' },
     ],
   },
-  { id: 'stock', label: 'Stock', icono: 'stock' },
   { id: 'finanzas', label: 'Resumen financiero', icono: 'moneda' },
 ] as const
 

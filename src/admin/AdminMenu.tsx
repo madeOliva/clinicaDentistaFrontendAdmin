@@ -14,17 +14,19 @@ const ICONOS_MENU: Record<string, NombreIcono> = {
   dashboard: 'home',
   servicios: 'servicios',
   clientes: 'clientes',
+  usuarios: 'usuarios',
   citas: 'citas',
   notificaciones: 'campana',
   inventario: 'inventario',
   productos: 'productos',
+  compras: 'compras',
   movimientos: 'movimientos',
   stock: 'stock',
-  finanzas: 'dolar',
+  finanzas: 'finanzas',
   nomenclador: 'nomenclador',
   monedas: 'monedas',
-  configuracion: 'config',
-  categorias: 'lista',
+  configuracion: 'ajustes',
+  categorias: 'categorias',
 }
 
 export default function AdminMenu({

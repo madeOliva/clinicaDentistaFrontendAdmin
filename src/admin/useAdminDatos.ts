@@ -24,11 +24,13 @@ import {
   realizarCita,
   registrarPagoCita as registrarPagoCitaApi,
   iniciarSesionBackend,
+  cerrarSesionBackend,
   getUsuarios,
   createUsuario,
   updateUsuario,
   deleteUsuario,
   AUTH_TOKEN_KEY,
+  SESION_EXPIRADA_EVENTO,
 } from '../api'
 
 import type {
@@ -43,6 +45,7 @@ import type {
   UsuarioBackend,
   UsuarioNuevo,
   UsuarioActualizacion,
+  UsuarioSesion,
 } from '../api'
 
 import type { Servicio } from '../types'
@@ -53,9 +56,10 @@ import type {
 } from './admin'
 
 export function useAdminDatos() {
-  const [autenticado, setAutenticado] = useState(
-    () => Boolean(localStorage.getItem(AUTH_TOKEN_KEY))
-  )
+  // La sesión no se restaura automáticamente: cada vez que se entra
+  // a la administración se debe iniciar sesión de nuevo.
+  const [autenticado, setAutenticado] = useState(false)
+  const [usuario, setUsuario] = useState<UsuarioSesion | null>(null)
 
   const [seccion, setSeccion] = useState<Seccion>('dashboard')
 
@@ -87,6 +91,27 @@ export function useAdminDatos() {
     () => new Set(diasInhabilitados.map((d) => d.fecha.slice(0, 10))),
     [diasInhabilitados]
   )
+
+  // Al entrar a la administración se descarta cualquier token previo
+  // para obligar a pasar por el login. Además se escucha el evento de
+  // sesión expirada emitido por el interceptor de axios.
+  useEffect(() => {
+    localStorage.removeItem(AUTH_TOKEN_KEY)
+
+    const manejarSesionExpirada = () => {
+      setAutenticado(false)
+      setSeccion('dashboard')
+    }
+
+    window.addEventListener(SESION_EXPIRADA_EVENTO, manejarSesionExpirada)
+
+    return () => {
+      window.removeEventListener(
+        SESION_EXPIRADA_EVENTO,
+        manejarSesionExpirada,
+      )
+    }
+  }, [])
 
   const revisar = useCallback(() => {
     setRevisionDashboard((prev) => prev + 1)
@@ -245,15 +270,38 @@ export function useAdminDatos() {
       }
 
       localStorage.setItem(AUTH_TOKEN_KEY, respuesta.access_token)
+      setUsuario({
+        ...(respuesta.user ?? {}),
+        nombre: respuesta.user?.nombre || nombre,
+      })
       setAutenticado(true)
     },
     []
   )
 
-  const cerrarSesion = useCallback(() => {
+  const cerrarSesion = useCallback(async () => {
+    // Intenta cerrar la sesión en el backend y, en cualquier caso,
+    // limpia el token y los datos locales.
+    await cerrarSesionBackend()
+
     localStorage.removeItem(AUTH_TOKEN_KEY)
+
     setAutenticado(false)
+    setUsuario(null)
     setSeccion('dashboard')
+
+    setServicios([])
+    setServiciosBackend([])
+    setMonedas([])
+    setClientes([])
+    setCitas([])
+    setDiasInhabilitados([])
+    setUsuarios([])
+    setDatosCargados(false)
+    setErrorDashboard('')
+    setErrorUsuarios('')
+    setModalConfig(null)
+    setDiaModal(null)
   }, [])
 
   // ==========================================
@@ -477,6 +525,7 @@ export function useAdminDatos() {
 
   return {
     autenticado,
+    usuario,
     iniciarSesion,
     cerrarSesion,
 

@@ -13,6 +13,7 @@ import ServiciosView from '../admin/ServiciosView'
 import ProductosView from '../admin/productos/ProductosView'
 import { useAdminDatos } from '../admin/useAdminDatos'
 import { NOMENCLADORES, formatearFecha } from '../admin/admin'
+import { useContacto } from '../contactConfig'
 import CategoriasView from '../admin/nomencladores/CategoriasView'
 import MovimientosView from '../admin/movimientos/MovimientosView'
 import ComprasView from '../admin/compras/ComprasView'
@@ -26,12 +27,18 @@ export default function Administrador({
   onVolverAlSitio?: () => void
 }) {
   const admin = useAdminDatos()
+  const { recargarContacto } = useContacto()
   const [menuCerrado, setMenuCerrado] = useState(false)
 
   if (!admin.autenticado) {
     return (
       <LoginView
-        onLogin={admin.iniciarSesion}
+        onLogin={async (nombre, contraseña) => {
+          await admin.iniciarSesion(nombre, contraseña)
+          // Refresca la configuración para mostrar el nombre guardado
+          // de la clínica ya con la sesión iniciada.
+          await recargarContacto()
+        }}
         onVolverAlSitio={onVolverAlSitio}
       />
     )
@@ -65,9 +72,12 @@ export default function Administrador({
           onClick={() => setMenuCerrado(true)}
         >
           <AdminNavbar
+            usuario={admin.usuario}
             onNotificaciones={() =>
               admin.setSeccion('notificaciones')
             }
+            onPerfil={() => admin.setSeccion('usuarios')}
+            onCerrarSesion={admin.cerrarSesion}
           />
 
           <div className="admin-pagina">
