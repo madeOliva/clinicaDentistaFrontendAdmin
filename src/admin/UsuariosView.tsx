@@ -1,11 +1,12 @@
 
 import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import type {
   UsuarioBackend,
   UsuarioNuevo,
   UsuarioActualizacion,
 } from '../api'
-import DataTable from './productos/DataTable'
+import ConfirmarEliminacion from '../components/ConfirmarEliminacion'
 
 
 interface UsuariosViewProps {
@@ -30,6 +31,20 @@ const formularioVacio = {
   nombre: '',
   telefono: '',
   password: '',
+}
+
+function mensajeDeError(err: unknown, porDefecto: string): string {
+  const respuesta = err as {
+    response?: { data?: { message?: string | string[] } }
+    message?: string
+  }
+
+  const mensaje =
+    respuesta?.response?.data?.message ??
+    respuesta?.message ??
+    porDefecto
+
+  return Array.isArray(mensaje) ? mensaje.join(', ') : mensaje
 }
 
 export default function UsuariosView({
@@ -86,7 +101,7 @@ export default function UsuariosView({
     }))
   }
 
-  async function guardarUsuario(e: React.FormEvent<HTMLFormElement>) {
+  async function guardarUsuario(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
     const nombre = formulario.nombre.trim()
@@ -148,16 +163,11 @@ export default function UsuariosView({
       }
 
       limpiarFormulario()
-    } catch (err: any) {
-      const mensaje =
-        err?.response?.data?.message ??
-        err?.message ??
-        'No se pudo guardar el usuario.'
-
+    } catch (err) {
       onMostrarModal(
         'error',
         'Error',
-        Array.isArray(mensaje) ? mensaje.join(', ') : mensaje
+        mensajeDeError(err, 'No se pudo guardar el usuario.')
       )
     } finally {
       setGuardando(false)
@@ -179,62 +189,25 @@ export default function UsuariosView({
         'Usuario eliminado',
         'El usuario fue eliminado correctamente.'
       )
-    } catch (err: any) {
-      const mensaje =
-        err?.response?.data?.message ??
-        err?.message ??
-        'No se pudo eliminar el usuario.'
-
+    } catch (err) {
       onMostrarModal(
         'error',
         'Error al eliminar',
-        Array.isArray(mensaje) ? mensaje.join(', ') : mensaje
+        mensajeDeError(err, 'No se pudo eliminar el usuario.')
       )
     } finally {
       setEliminando(false)
     }
   }
 
-  const columnas = [
-    {
-      key: 'nombre' as const,
-      label: 'Nombre',
-    },
-    {
-      key: 'telefono' as const,
-      label: 'Teléfono',
-    },
-    {
-      key: 'role' as const,
-      label: 'Rol',
-      render: (usuario: UsuarioBackend) => (
-        <span
-          className={
-            usuario.role === 'admin'
-              ? 'usuario-rol usuario-rol-admin'
-              : 'usuario-rol usuario-rol-user'
-          }
-        >
-          {usuario.role === 'admin' ? 'Administrador' : 'Usuario'}
-        </span>
-      ),
-    },
-    {
-      key: 'createdAt' as const,
-      label: 'Fecha de registro',
-      render: (usuario: UsuarioBackend) =>
-        usuario.createdAt
-          ? new Date(usuario.createdAt).toLocaleDateString()
-          : '—',
-    },
-  ]
-
   return (
-    <section className="page usuarios-view">
-      <div className="inventario-header">
+    <div className="admin-seccion">
+      <div className="admin-section-header">
         <div>
-          <h1>Usuarios</h1>
-          <p>Administra las cuentas de acceso al sistema.</p>
+          <h2>Usuarios</h2>
+          <p className="page-subtitle">
+            Administra las cuentas de acceso al sistema.
+          </p>
         </div>
 
         <button
@@ -259,20 +232,77 @@ export default function UsuariosView({
         </div>
       )}
 
-      <div className="inventario-tabla-contenedor">
-        <DataTable
-          columns={columnas}
-          data={usuarios}
-          getRowId={(usuario) => usuario._id}
-          loading={cargando}
-          emptyMessage="Todavía no hay usuarios registrados."
-          onEdit={abrirEdicion}
-          onDelete={(usuario) => setUsuarioEliminar(usuario)}
-        />
+      <div className="orders-table-wrap">
+        <table className="orders-table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Teléfono</th>
+              <th>Rol</th>
+              <th>Fecha de registro</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {usuarios.length === 0 ? (
+              <tr>
+                <td className="table-empty" colSpan={5}>
+                  {cargando
+                    ? 'Cargando usuarios...'
+                    : 'Todavía no hay usuarios registrados.'}
+                </td>
+              </tr>
+            ) : (
+              usuarios.map((usuario) => (
+                <tr key={usuario._id}>
+                  <td>{usuario.nombre}</td>
+                  <td>{usuario.telefono}</td>
+                  <td>
+                    <span
+                      className={
+                        usuario.role === 'admin'
+                          ? 'usuario-rol usuario-rol-admin'
+                          : 'usuario-rol usuario-rol-user'
+                      }
+                    >
+                      {usuario.role === 'admin'
+                        ? 'Administrador'
+                        : 'Usuario'}
+                    </span>
+                  </td>
+                  <td>
+                    {usuario.createdAt
+                      ? new Date(usuario.createdAt).toLocaleDateString()
+                      : '—'}
+                  </td>
+                  <td>
+                    <div className="servicio-acciones">
+                      <button
+                        type="button"
+                        className="btn btn-small btn-outline"
+                        onClick={() => abrirEdicion(usuario)}
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-small btn-danger"
+                        onClick={() => setUsuarioEliminar(usuario)}
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
       </div>
 
       {mostrarFormulario && (
-        <div className="modal-overlay">
+        <div className="modal-overlay" onClick={limpiarFormulario}>
           <div
             className="modal-card"
             onClick={(e) => e.stopPropagation()}
@@ -294,7 +324,7 @@ export default function UsuariosView({
             </div>
 
             <form onSubmit={guardarUsuario}>
-              <div className="form-group">
+              <div className="campo">
                 <label htmlFor="usuario-nombre">Nombre</label>
                 <input
                   id="usuario-nombre"
@@ -309,46 +339,48 @@ export default function UsuariosView({
                 />
               </div>
 
-              <div className="form-group">
-                <label htmlFor="usuario-telefono">Teléfono</label>
-                <input
-                  id="usuario-telefono"
-                  type="tel"
-                  value={formulario.telefono}
-                  onChange={(e) =>
-                    actualizarCampo('telefono', e.target.value)
-                  }
-                  placeholder="Teléfono"
-                  required
-                  disabled={guardando}
-                />
-              </div>
+              <div className="campo-row">
+                <div className="campo">
+                  <label htmlFor="usuario-telefono">Teléfono</label>
+                  <input
+                    id="usuario-telefono"
+                    type="tel"
+                    value={formulario.telefono}
+                    onChange={(e) =>
+                      actualizarCampo('telefono', e.target.value)
+                    }
+                    placeholder="Teléfono"
+                    required
+                    disabled={guardando}
+                  />
+                </div>
 
-              <div className="form-group">
-                <label htmlFor="usuario-password">
-                  Contraseña
-                  {editando ? ' (opcional)' : ''}
-                </label>
-                <input
-                  id="usuario-password"
-                  type="password"
-                  value={formulario.password}
-                  onChange={(e) =>
-                    actualizarCampo('password', e.target.value)
-                  }
-                  placeholder={
-                    editando
-                      ? 'Dejar vacío para conservar la actual'
-                      : 'Contraseña'
-                  }
-                  required={!editando}
-                  disabled={guardando}
-                  autoComplete="new-password"
-                />
+                <div className="campo">
+                  <label htmlFor="usuario-password">
+                    Contraseña
+                    {editando ? ' (opcional)' : ''}
+                  </label>
+                  <input
+                    id="usuario-password"
+                    type="password"
+                    value={formulario.password}
+                    onChange={(e) =>
+                      actualizarCampo('password', e.target.value)
+                    }
+                    placeholder={
+                      editando
+                        ? 'Vacío para conservar la actual'
+                        : 'Contraseña'
+                    }
+                    required={!editando}
+                    disabled={guardando}
+                    autoComplete="new-password"
+                  />
+                </div>
               </div>
 
               {editando && (
-                <div className="form-group">
+                <div className="campo">
                   <label>Rol</label>
                   <input
                     type="text"
@@ -389,54 +421,21 @@ export default function UsuariosView({
         </div>
       )}
 
-      {usuarioEliminar && (
-        <div className="modal-overlay">
-          <div
-            className="modal-card"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="modal-header">
-              <h2>Eliminar usuario</h2>
-
-              <button
-                type="button"
-                className="modal-close"
-                onClick={() => setUsuarioEliminar(null)}
-                disabled={eliminando}
-                aria-label="Cerrar"
-              >
-                ✕
-              </button>
-            </div>
-
-            <p className="modal-texto">
-              ¿Estás seguro de que deseas eliminar al usuario{' '}
-              <strong>{usuarioEliminar.nombre}</strong>?
-              Esta acción no se puede deshacer.
-            </p>
-
-            <div className="form-buttons">
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={confirmarEliminacion}
-                disabled={eliminando}
-              >
-                {eliminando ? 'Eliminando...' : 'Sí, eliminar'}
-              </button>
-
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={() => setUsuarioEliminar(null)}
-                disabled={eliminando}
-              >
-                Cancelar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </section>
+      <ConfirmarEliminacion
+        abierto={!!usuarioEliminar}
+        titulo="Eliminar usuario"
+        textoConfirmar="Sí, eliminar"
+        cargando={eliminando}
+        onCancelar={() => setUsuarioEliminar(null)}
+        onConfirmar={confirmarEliminacion}
+      >
+        {usuarioEliminar && (
+          <p>
+            ¿Estás seguro de que deseas eliminar al usuario{' '}
+            <strong>{usuarioEliminar.nombre}</strong>?
+          </p>
+        )}
+      </ConfirmarEliminacion>
+    </div>
   )
 }

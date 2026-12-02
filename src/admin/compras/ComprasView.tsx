@@ -4,9 +4,21 @@ import type { FormEvent } from 'react'
 
 
 import './ComprasView.css'
-import { type CompraBackend, type MonedaBackend, getCompras, getProductos, getMonedas, type CompraNueva, createCompra } from '../../api'
+import {
+  type CompraBackend,
+  type MonedaBackend,
+  type CompraNueva,
+  getCompras,
+  getProductos,
+  getMonedas,
+  createCompra,
+  updateCompra,
+  deleteCompra,
+  notificarComprasCambiaron,
+} from '../../api'
 import DataTable, { type DataTableColumn } from '../productos/DataTable'
 import type { Producto } from '../productos/productos.types'
+import ConfirmarEliminacion from '../../components/ConfirmarEliminacion'
 
 export default function ComprasView() {
   const [compras, setCompras] = useState<CompraBackend[]>([])
@@ -30,6 +42,12 @@ export default function ComprasView() {
 
   const [errorApi, setErrorApi] = useState('')
   const [mensajeExito, setMensajeExito] = useState('')
+
+  const [compraEditando, setCompraEditando] =
+    useState<CompraBackend | null>(null)
+  const [compraEliminar, setCompraEliminar] =
+    useState<CompraBackend | null>(null)
+  const [eliminando, setEliminando] = useState(false)
 
   // Cargar compras, productos y monedas.
   const cargarDatos = async () => {
@@ -65,9 +83,11 @@ export default function ComprasView() {
     void cargarDatos()
   }, [])
 
-  // Productos activos para el formulario.
+  // Productos activos para el formulario. Al editar se incluye el
+  // producto de la compra aunque esté inactivo.
   const productosActivos = productos.filter(
-    (producto) => producto.activo,
+    (producto) =>
+      producto.activo || producto.id === productoSeleccionado,
   )
 
   // Producto seleccionado.
@@ -96,6 +116,34 @@ export default function ComprasView() {
     setFechaCompra(new Date().toISOString().slice(0, 10))
     setProveedor('')
     setObservaciones('')
+    setCompraEditando(null)
+  }
+
+  // Abrir el formulario para registrar una compra nueva.
+  const abrirFormularioNuevo = () => {
+    limpiarFormulario()
+    setErrorApi('')
+    setMensajeExito('')
+    setMostrarFormulario(true)
+  }
+
+  // Abrir el formulario con los datos de una compra existente.
+  const abrirEdicion = (compra: CompraBackend) => {
+    setErrorApi('')
+    setMensajeExito('')
+    setCompraEditando(compra)
+    setProductoSeleccionado(compra.producto?._id ?? '')
+    setMonedaSeleccionada(compra.moneda?._id ?? '')
+    setCantidad(String(compra.cantidad))
+    setPrecioUnitario(String(compra.precioUnitario))
+    setFechaCompra(
+      compra.fechaCompra
+        ? compra.fechaCompra.slice(0, 10)
+        : new Date().toISOString().slice(0, 10),
+    )
+    setProveedor(compra.proveedor ?? '')
+    setObservaciones(compra.observaciones ?? '')
+    setMostrarFormulario(true)
   }
 
   // Registrar compra.
@@ -150,14 +198,22 @@ export default function ComprasView() {
     try {
       setGuardando(true)
 
-      await createCompra(datosCompra)
+      if (compraEditando) {
+        await updateCompra(compraEditando._id, datosCompra)
 
-      setMensajeExito(
-        'La compra se registró correctamente y el stock fue actualizado.',
-      )
+        setMensajeExito('La compra se actualizó correctamente.')
+      } else {
+        await createCompra(datosCompra)
+
+        setMensajeExito(
+          'La compra se registró correctamente y el stock fue actualizado.',
+        )
+      }
 
       limpiarFormulario()
       setMostrarFormulario(false)
+
+      notificarComprasCambiaron()
 
       await cargarDatos()
     } catch (error: unknown) {
@@ -177,10 +233,44 @@ export default function ComprasView() {
         Array.isArray(mensaje)
           ? mensaje.join(', ')
           : mensaje ??
-              'No se pudo registrar la compra. Verifica los datos.',
+              'No se pudo guardar la compra. Verifica los datos.',
       )
     } finally {
       setGuardando(false)
+    }
+  }
+
+  // Eliminar una compra.
+  const confirmarEliminacion = async () => {
+    if (!compraEliminar) return
+
+    setEliminando(true)
+    setErrorApi('')
+
+    try {
+      await deleteCompra(compraEliminar._id)
+
+      setCompraEliminar(null)
+      setMensajeExito('La compra se eliminó correctamente.')
+
+      notificarComprasCambiaron()
+
+      await cargarDatos()
+    } catch (error: unknown) {
+      console.error('Error al eliminar compra:', error)
+
+      const errorAxios = error as {
+        response?: { data?: { message?: string | string[] } }
+      }
+      const mensaje = errorAxios.response?.data?.message
+
+      setErrorApi(
+        Array.isArray(mensaje)
+          ? mensaje.join(', ')
+          : mensaje ?? 'No se pudo eliminar la compra.',
+      )
+    } finally {
+      setEliminando(false)
     }
   }
 
@@ -257,11 +347,7 @@ export default function ComprasView() {
         <button
           type="button"
           className="btn btn-primary"
-          onClick={() => {
-            setErrorApi('')
-            setMensajeExito('')
-            setMostrarFormulario(true)
-          }}
+          onClick={abrirFormularioNuevo}
         >
           + Registrar compra
         </button>
@@ -285,7 +371,11 @@ export default function ComprasView() {
             className="modal-card producto-form-modal"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2>Registrar nueva compra</h2>
+            <h2>
+              {compraEditando
+                ? 'Editar compra'
+                : 'Registrar nueva compra'}
+            </h2>
 
             <form onSubmit={registrarCompra}>
               <div className="campo-row">
@@ -439,7 +529,11 @@ export default function ComprasView() {
                   className="btn btn-primary"
                   disabled={guardando}
                 >
-                  {guardando ? 'Registrando...' : 'Registrar compra'}
+                  {guardando
+                    ? 'Guardando...'
+                    : compraEditando
+                      ? 'Guardar cambios'
+                      : 'Registrar compra'}
                 </button>
               </div>
             </form>
@@ -475,9 +569,32 @@ export default function ComprasView() {
           data={compras}
           loading={cargando}
           getRowId={(compra) => compra._id}
-          emptyMessage="TodavA-a no hay compras registradas."
+          emptyMessage="Todavía no hay compras registradas."
+          onEdit={abrirEdicion}
+          onDelete={(compra) => setCompraEliminar(compra)}
         />
       </div>
+
+      <ConfirmarEliminacion
+        abierto={!!compraEliminar}
+        titulo="Eliminar compra"
+        textoConfirmar="Sí, eliminar"
+        cargando={eliminando}
+        onCancelar={() => setCompraEliminar(null)}
+        onConfirmar={confirmarEliminacion}
+      >
+        {compraEliminar && (
+          <p>
+            ¿Estás seguro de que deseas eliminar la compra de{' '}
+            <strong>
+              {compraEliminar.producto?.nombre ??
+                'producto no disponible'}
+            </strong>{' '}
+            ({compraEliminar.cantidad}{' '}
+            {compraEliminar.producto?.unidadMedida ?? ''})?
+          </p>
+        )}
+      </ConfirmarEliminacion>
     </section>
   )
 }

@@ -561,6 +561,25 @@
   background: rgba(220, 38, 38, 0.12);
 }
 
+.usuario-rol {
+  display: inline-block;
+  width: fit-content;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.usuario-rol-admin {
+  color: var(--color-verde);
+  background: rgba(22, 163, 74, 0.12);
+}
+
+.usuario-rol-user {
+  color: #1e40af;
+  background: #dbeafe;
+}
+
 .servicio-acciones {
   display: flex;
   gap: 0.5rem;

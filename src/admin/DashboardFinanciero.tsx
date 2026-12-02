@@ -1,6 +1,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import {
+  COMPRAS_ACTUALIZADAS_KEY,
+  COMPRAS_CAMBIARON_EVENTO,
   getCitas,
   getCompras,
   getMonedas,
@@ -167,9 +169,12 @@ export default function DashboardFinanciero() {
   useEffect(() => {
     let activo = true
 
-    async function cargarDatos() {
-      try {
+    async function cargarDatos(silencioso: boolean) {
+      if (!silencioso) {
         setCargando(true)
+      }
+
+      try {
         setError('')
 
         const [citasData, comprasData, monedasData] =
@@ -186,6 +191,10 @@ export default function DashboardFinanciero() {
         setMonedas(monedasData)
       } catch (err: unknown) {
         if (!activo) return
+
+        // En un refresco silencioso se conservan los datos ya
+        // mostrados en lugar de romper la vista por un fallo puntual.
+        if (silencioso) return
 
         if (
           typeof err === 'object' &&
@@ -214,18 +223,68 @@ export default function DashboardFinanciero() {
           )
         }
       } finally {
-        if (activo) {
+        if (activo && !silencioso) {
           setCargando(false)
         }
       }
     }
 
-    cargarDatos()
+    void cargarDatos(recarga > 0)
+
+    // Refresco silencioso periódico: mantiene el resumen al día con
+    // las compras aunque se hayan editado o eliminado en otra pestaña.
+    const intervalo = window.setInterval(() => {
+      void cargarDatos(true)
+    }, 10000)
 
     return () => {
       activo = false
+      window.clearInterval(intervalo)
     }
   }, [recarga])
+
+  // Mantiene el resumen sincronizado con el módulo de Compras:
+  // se recarga al registrar, editar o eliminar una compra, al volver
+  // a esta pestaña y cuando otra pestaña modifica las compras.
+  useEffect(() => {
+    function recargarResumen() {
+      setRecarga((valor) => valor + 1)
+    }
+
+    function alCambiarVisibilidad() {
+      if (document.visibilityState === 'visible') {
+        recargarResumen()
+      }
+    }
+
+    function alCambiarAlmacenamiento(evento: StorageEvent) {
+      if (evento.key === COMPRAS_ACTUALIZADAS_KEY) {
+        recargarResumen()
+      }
+    }
+
+    window.addEventListener(
+      COMPRAS_CAMBIARON_EVENTO,
+      recargarResumen,
+    )
+    document.addEventListener(
+      'visibilitychange',
+      alCambiarVisibilidad,
+    )
+    window.addEventListener('storage', alCambiarAlmacenamiento)
+
+    return () => {
+      window.removeEventListener(
+        COMPRAS_CAMBIARON_EVENTO,
+        recargarResumen,
+      )
+      document.removeEventListener(
+        'visibilitychange',
+        alCambiarVisibilidad,
+      )
+      window.removeEventListener('storage', alCambiarAlmacenamiento)
+    }
+  }, [])
 
   const codigoMonedaPorId = useMemo(() => {
     return new Map(

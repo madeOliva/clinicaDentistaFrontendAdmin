@@ -15,6 +15,22 @@ export { AUTH_TOKEN_KEY }
 // Evento que avisa a la aplicación cuando la sesión deja de ser válida.
 export const SESION_EXPIRADA_EVENTO = 'clinica-sesion-expirada'
 
+// Eventos para mantener sincronizado el resumen financiero con las compras.
+// Cualquier alta, edición o eliminación de una compra avisa a la aplicación
+// (y a otras pestañas abiertas) para que el resumen se vuelva a calcular.
+export const COMPRAS_CAMBIARON_EVENTO = 'clinica-compras-cambiaron'
+export const COMPRAS_ACTUALIZADAS_KEY = 'clinica-compras-actualizadas'
+
+export function notificarComprasCambiaron(): void {
+  window.dispatchEvent(new Event(COMPRAS_CAMBIARON_EVENTO))
+
+  try {
+    localStorage.setItem(COMPRAS_ACTUALIZADAS_KEY, String(Date.now()))
+  } catch {
+    // Si el almacenamiento no está disponible, el evento local basta.
+  }
+}
+
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem(AUTH_TOKEN_KEY)
 
@@ -735,7 +751,11 @@ export interface CompraNueva {
 }
 
 export async function getCompras(): Promise<CompraBackend[]> {
-  const { data } = await api.get<CompraBackend[]>('/compras')
+  // Se agrega un parámetro único para que el navegador no reutilice
+  // una respuesta cacheada: las compras deben leerse siempre frescas.
+  const { data } = await api.get<CompraBackend[]>('/compras', {
+    params: { _t: Date.now() },
+  })
   return data
 }
 
@@ -756,4 +776,19 @@ export async function createCompra(
     datos,
   )
   return data
+}
+
+export async function updateCompra(
+  id: string,
+  datos: Partial<CompraNueva>,
+): Promise<CompraBackend> {
+  const { data } = await api.patch<CompraBackend>(
+    `/compras/${id}`,
+    datos,
+  )
+  return data
+}
+
+export async function deleteCompra(id: string): Promise<void> {
+  await api.delete(`/compras/${id}`)
 }
