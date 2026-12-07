@@ -67,6 +67,7 @@ export interface UsuarioSesion {
   nombre: string
   telefono?: string
   role?: RolUsuario
+  permisos?: ModuloUsuario[]
 }
 
 export interface LoginRespuesta {
@@ -104,11 +105,43 @@ export async function cerrarSesionBackend(): Promise<void> {
 
 export type RolUsuario = 'admin' | 'user'
 
+export type ModuloUsuario =
+  | 'dashboard'
+  | 'finanzas'
+  | 'servicios'
+  | 'clientes'
+  | 'citas'
+  | 'usuarios'
+  | 'productos'
+  | 'compras'
+  | 'movimientos'
+  | 'monedas'
+  | 'nomenclador'
+  | 'categorias'
+  | 'configuracion'
+
+export const MODULOS_DISPONIBLES: { id: ModuloUsuario; label: string }[] = [
+  { id: 'dashboard', label: 'Dashboard' },
+  { id: 'servicios', label: 'Servicios' },
+  { id: 'clientes', label: 'Clientes' },
+  { id: 'citas', label: 'Citas' },
+  { id: 'productos', label: 'Productos' },
+  { id: 'compras', label: 'Compras' },
+  { id: 'movimientos', label: 'Movimientos' },
+  { id: 'finanzas', label: 'Resumen financiero' },
+  { id: 'monedas', label: 'Monedas' },
+  { id: 'categorias', label: 'Categorías' },
+  { id: 'nomenclador', label: 'Nomencladores' },
+  { id: 'configuracion', label: 'Configuración' },
+  { id: 'usuarios', label: 'Usuarios' },
+]
+
 export interface UsuarioBackend {
   _id: string
   nombre: string
   telefono: string
   role: RolUsuario
+  permisos?: ModuloUsuario[]
   createdAt?: string
   updatedAt?: string
 }
@@ -117,12 +150,16 @@ export interface UsuarioNuevo {
   nombre: string
   telefono: string
   password: string
+  role?: RolUsuario
+  permisos?: ModuloUsuario[]
 }
 
 export interface UsuarioActualizacion {
   nombre?: string
   telefono?: string
   password?: string
+  role?: RolUsuario
+  permisos?: ModuloUsuario[]
 }
 
 
@@ -186,12 +223,17 @@ export interface MaterialServicioBackend {
   cantidad: number
 }
 
+export interface MonedaServicioBackend {
+  _id: string
+  tipoMoneda: string
+}
+
 export interface ServicioBackend {
   _id: string
   nombreServicio: string
   descripcionServicio: string
   precioServicio: number
-  monedaServicio: string
+  monedaServicio: string | MonedaServicioBackend
   disponible?: boolean
   materiales?: MaterialServicioBackend[]
 }

@@ -9,6 +9,7 @@ import type { Seccion } from './admin'
 import { Icono } from './iconos'
 import type { NombreIcono } from './iconos'
 import { useContacto } from '../contactConfig'
+import type { UsuarioSesion } from '../api'
 
 const ICONOS_MENU: Record<string, NombreIcono> = {
   dashboard: 'home',
@@ -36,6 +37,7 @@ export default function AdminMenu({
   onCerrarSesion,
   cerrado,
   onToggle,
+  usuario,
 }: {
   seccion: Seccion
   onSeleccionar: (seccion: Seccion) => void
@@ -43,8 +45,17 @@ export default function AdminMenu({
   onCerrarSesion: () => void
   cerrado: boolean
   onToggle: () => void
+  usuario?: UsuarioSesion | null
 }) {
   useContacto()
+  const esAdmin = usuario?.role === 'admin'
+  const permisos = usuario?.permisos ?? []
+  const puedeVer = (id: string) => {
+    if (esAdmin) return true
+    if (id === 'notificaciones') return true
+    if (id === 'usuarios') return false
+    return permisos.includes(id as never)
+  }
 
   const renderizarOpcion = (
     id: string,
@@ -58,23 +69,18 @@ export default function AdminMenu({
         key={id}
         type="button"
         title={cerrado ? label : undefined}
-        className={`sidebar-link ${String(seccion) === seleccion ? 'active' : ''
-          }`}
+        className={`sidebar-link ${String(seccion) === seleccion ? 'active' : ''}`}
         onClick={() => onSeleccionar(seleccion as Seccion)}
       >
         <Icono nombre={icono} />
-
-        <span className="sidebar-texto">
-          {label}
-        </span>
+        <span className="sidebar-texto">{label}</span>
       </button>
     )
   }
 
   return (
     <aside
-      className={`admin-sidebar ${cerrado ? 'admin-sidebar-cerrado' : ''
-        }`}
+      className={`admin-sidebar ${cerrado ? 'admin-sidebar-cerrado' : ''}`}
       onMouseEnter={() => {
         if (cerrado) onToggle()
       }}
@@ -83,74 +89,47 @@ export default function AdminMenu({
       }}
     >
       <nav className="sidebar-menu">
-
-        {/* OPCIONES PRINCIPALES */}
         {OPCIONES_MENU.map((opcion: any) => {
+          if (opcion.id === 'usuarios' && !esAdmin) return null
 
-          // INVENTARIO ES UN TÍTULO, NO UN BOTÓN
           if (opcion.id === 'inventario') {
+            const subs = (opcion.submenu ?? []).filter((sub: any) => puedeVer(sub.id))
+            if (subs.length === 0) return null
             return (
               <div key="inventario">
-
                 {!cerrado && (
                   <div className="sidebar-section-title">
-                    <span className="sidebar-texto">
-                      Inventario
-                    </span>
+                    <span className="sidebar-texto">Inventario</span>
                   </div>
                 )}
-
-                {opcion.submenu?.map((sub: any) =>
-                  renderizarOpcion(
-                    sub.id,
-                    sub.label,
-                    sub.id,
-                  ),
-                )}
+                {subs.map((sub: any) => renderizarOpcion(sub.id, sub.label, sub.id))}
               </div>
             )
           }
 
-          return renderizarOpcion(
-            opcion.id,
-            opcion.label,
-            opcion.id,
-          )
+          if (!puedeVer(opcion.id)) return null
+          return renderizarOpcion(opcion.id, opcion.label, opcion.id)
         })}
 
-        {/* NOMENCLADORES ES UN TÍTULO */}
-        <div className="sidebar-section-title">
-          {!cerrado && (
-            <span className="sidebar-texto">
-              Nomencladores
-            </span>
-          )}
-        </div>
-
-        {/* OPCIONES DE NOMENCLADORES */}
-        {NOMENCLADORES.map((nomenclador) =>
-          renderizarOpcion(
-            nomenclador.id,
-            nomenclador.label,
-            nomenclador.id,
-          ),
-        )}
-
-        {/* OPCIONES SECUNDARIAS */}
-        {OPCIONES_SECUNDARIAS
-          .filter((opcion) => opcion.id !== 'nomenclador')
-          .map((opcion) =>
-            renderizarOpcion(
-              opcion.id,
-              opcion.label,
-              opcion.id,
-            ),
-          )}
+        {(() => {
+          const noms = NOMENCLADORES.filter((n) => puedeVer(n.id))
+          const secs = OPCIONES_SECUNDARIAS.filter((o) => o.id !== 'nomenclador' && puedeVer(o.id))
+          if (noms.length === 0 && secs.length === 0) return null
+          return (
+            <>
+              {noms.length > 0 && !cerrado && (
+                <div className="sidebar-section-title">
+                  <span className="sidebar-texto">Nomencladores</span>
+                </div>
+              )}
+              {noms.map((nomenclador) => renderizarOpcion(nomenclador.id, nomenclador.label, nomenclador.id))}
+              {secs.map((opcion) => renderizarOpcion(opcion.id, opcion.label, opcion.id))}
+            </>
+          )
+        })()}
       </nav>
 
-      {/* PIE DEL MENÚ */}
       <div className="sidebar-footer">
-
         {onVolverAlSitio && (
           <button
             type="button"
@@ -159,39 +138,27 @@ export default function AdminMenu({
             onClick={onVolverAlSitio}
           >
             <Icono nombre="home" />
-
-            <span className="sidebar-texto">
-              Volver al sitio
-            </span>
+            <span className="sidebar-texto">Volver al sitio</span>
           </button>
         )}
 
         <div className="admin-user">
-
           <span className="admin-avatar">
-            ADM
+            {(usuario?.nombre ?? 'U').slice(0, 2).toUpperCase()}
           </span>
-
           <span className="admin-user-info">
-            <span className="admin-user-name">
-              Admin
-            </span>
-
-            <span className="admin-user-cargo">
-              Administrador
-            </span>
+            <span className="admin-user-name">{usuario?.nombre ?? 'Usuario'}</span>
+            <span className="admin-user-cargo">{esAdmin ? 'Administrador' : 'Usuario'}</span>
           </span>
-
           <button
             type="button"
             className="sidebar-logout"
             onClick={onCerrarSesion}
-            title="Cerrar sesión"
-            aria-label="Cerrar sesión"
+            title="Cerrar sesi?n"
+            aria-label="Cerrar sesi?n"
           >
             <Icono nombre="logout" size={20} />
           </button>
-
         </div>
       </div>
     </aside>

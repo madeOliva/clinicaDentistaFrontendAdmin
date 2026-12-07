@@ -65,6 +65,7 @@ export default function Administrador({
           onCerrarSesion={admin.cerrarSesion}
           cerrado={menuCerrado}
           onToggle={() => setMenuCerrado((v) => !v)}
+          usuario={admin.usuario}
         />
 
         <div
@@ -76,7 +77,7 @@ export default function Administrador({
             onNotificaciones={() =>
               admin.setSeccion('notificaciones')
             }
-            onPerfil={() => admin.setSeccion('usuarios')}
+            onPerfil={() => admin.setSeccion(admin.usuario?.role === 'admin' ? 'usuarios' : (admin.usuario?.permisos?.[0] as any) ?? 'notificaciones')}
             onCerrarSesion={admin.cerrarSesion}
           />
 
@@ -128,9 +129,10 @@ export default function Administrador({
               />
             )}
 
-            {admin.seccion === 'usuarios' && (
+            {admin.seccion === 'usuarios' && admin.usuario?.role === 'admin' && (
               <UsuariosView
                 usuarios={admin.usuarios}
+                usuarioActualId={admin.usuario?._id}
                 cargando={admin.cargandoUsuarios}
                 error={admin.errorUsuarios}
                 onCargarUsuarios={admin.cargarUsuarios}
