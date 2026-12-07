@@ -107,12 +107,24 @@ function formatearImporte(
   importe: number,
   moneda: string,
 ): string {
-  const valor = new Intl.NumberFormat('es-ES', {
+  const valor = new Intl.NumberFormat('es-CU', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(importe)
 
-  return `${valor} ${moneda}`
+  return `${valor} ${etiquetaMoneda(moneda)}`
+}
+
+function formatearFecha(fecha: string | null | undefined): string {
+  if (!fecha) return '—'
+  const clave = fecha.slice(0, 10)
+  const [anio, mes, dia] = clave.split('-')
+  if (!anio || !mes || !dia) return clave
+  return `${dia}/${mes}/${anio}`
+}
+
+function etiquetaMoneda(moneda: string): string {
+  return moneda === 'SIN MONEDA' ? 'Sin moneda definida' : moneda
 }
 
 function fechaDentroDelPeriodo(
@@ -297,6 +309,10 @@ export default function DashboardFinanciero() {
 
   // MOVIMIENTOS DEL PERÍODO SELECCIONADO
   const movimientos = useMemo<MovimientoFinanciero[]>(() => {
+    if (desde && hasta && desde > hasta) {
+      return []
+    }
+
     const resultado: MovimientoFinanciero[] = []
 
     // INGRESOS: solamente citas realizadas y pagadas.
@@ -578,6 +594,8 @@ export default function DashboardFinanciero() {
     monedaSeleccionada,
   ])
 
+  const rangoInvalido = Boolean(desde && hasta && desde > hasta)
+
   // CANTIDAD DE OPERACIONES, NO SUMAS MONETARIAS.
   const totalIngresos = movimientosFiltrados.filter(
     (movimiento) => movimiento.tipo === 'Ingreso',
@@ -585,6 +603,10 @@ export default function DashboardFinanciero() {
 
   const totalGastos = movimientosFiltrados.filter(
     (movimiento) => movimiento.tipo === 'Gasto',
+  ).length
+
+  const operacionesSinMoneda = movimientosFiltrados.filter(
+    (movimiento) => movimiento.moneda === 'SIN MONEDA',
   ).length
 
   if (cargando) {
@@ -603,7 +625,7 @@ export default function DashboardFinanciero() {
         <div>
           <h2>Resumen financiero</h2>
           <p>
-            Control de ingresos, gastos y balance por moneda.
+            Control interno de ingresos y gastos por moneda, según las operaciones registradas.
           </p>
         </div>
 
@@ -680,12 +702,22 @@ export default function DashboardFinanciero() {
 
             {monedasDisponibles.map((moneda) => (
               <option key={moneda} value={moneda}>
-                {moneda}
+                {etiquetaMoneda(moneda)}
               </option>
             ))}
           </select>
         </div>
       </section>
+
+      <p className="finanzas-nota-legal">
+        Resumen informativo: no consolida monedas distintas ni sustituye los libros/registros contables exigidos por la legislación cubana.
+      </p>
+
+      {rangoInvalido && (
+        <div className="finanzas-error" role="alert">
+          El rango de fechas no es v?lido: la fecha "Desde" no puede ser posterior a "Hasta".
+        </div>
+      )}
 
       {error && (
         <div className="finanzas-error" role="alert">
@@ -702,25 +734,35 @@ export default function DashboardFinanciero() {
         </div>
       )}
 
-      {!error && (
+      {!error && !rangoInvalido && operacionesSinMoneda > 0 && (
+        <div className="finanzas-alerta-incidencia" role="alert">
+          <strong>{operacionesSinMoneda}</strong>{' '}
+          {operacionesSinMoneda === 1
+            ? 'operaci?n sin moneda definida.'
+            : 'operaciones sin moneda definida.'}{' '}
+          Debe identificarse la moneda de cada operaci?n (incidencia a corregir).
+        </div>
+      )}
+
+      {!error && !rangoInvalido && (
         <>
           <section className="finanzas-indicadores">
             <article className="finanzas-indicador">
               <span>Ingresos registrados</span>
               <strong>{totalIngresos}</strong>
-              <small>Pagos de citas</small>
+              <small>Pagos de citas (operaciones)</small>
             </article>
 
             <article className="finanzas-indicador">
               <span>Gastos registrados</span>
               <strong>{totalGastos}</strong>
-              <small>Compras de productos</small>
+              <small>Compras de productos (operaciones)</small>
             </article>
 
             <article className="finanzas-indicador">
               <span>Monedas utilizadas</span>
               <strong>{resumenPorMoneda.length}</strong>
-              <small>Sin conversiones</small>
+              <small>Sin conversiones entre monedas</small>
             </article>
           </section>
 
@@ -731,8 +773,7 @@ export default function DashboardFinanciero() {
                 <h3>Comparación mensual</h3>
 
                 <p>
-                  Mes actual frente al mismo período del mes
-                  anterior.
+                  Mes actual (d?a 1 a hoy) frente al mismo per?odo del mes anterior. No usa el filtro de fechas; cada moneda se compara por separado.
                 </p>
               </div>
             </div>
@@ -758,7 +799,7 @@ export default function DashboardFinanciero() {
                       className="finanzas-comparacion-card"
                       key={item.moneda}
                     >
-                      <h4>{item.moneda}</h4>
+                      <h4>{etiquetaMoneda(item.moneda)}</h4>
 
                       <div className="finanzas-comparacion-columnas">
                         <div>
@@ -839,8 +880,7 @@ export default function DashboardFinanciero() {
                       </div>
 
                       <p className="finanzas-comparacion-nota">
-                        Las variaciones se calculan respecto
-                        al mes anterior.
+                        Variaci�n respecto al mismo per�odo del mes anterior (mismo d�a de corte).
                       </p>
                     </article>
                   )
@@ -869,10 +909,13 @@ export default function DashboardFinanciero() {
                         className="finanzas-moneda-card"
                         key={item.moneda}
                       >
-                        <div className="finanzas-moneda-titulo">
-                          <h4>{item.moneda}</h4>
-                          <span>Balance</span>
+                                                <div className="finanzas-moneda-titulo">
+                          <h4 className={item.moneda === 'SIN MONEDA' ? 'finanzas-moneda-incidencia' : undefined}>{etiquetaMoneda(item.moneda)}</h4>
+                          <span>Balance del per?odo</span>
                         </div>
+                        {item.moneda === 'SIN MONEDA' && (
+                          <p className="finanzas-incidencia-nota">Incidencia: defina la moneda.</p>
+                        )}
 
                         <strong
                           className={
@@ -1056,7 +1099,7 @@ export default function DashboardFinanciero() {
                           </div>
                         </div>
 
-                        <strong>{item.moneda}</strong>
+                        <strong>{etiquetaMoneda(item.moneda)}</strong>
                       </div>
                     )
                   })}
@@ -1064,8 +1107,7 @@ export default function DashboardFinanciero() {
               )}
 
               <p className="finanzas-grafico-nota">
-                Cada moneda utiliza su propia escala para
-                comparar sus ingresos y gastos sin mezclarlos.
+                Cada moneda usa su propia escala. No se suman ni convierten monedas distintas (p. ej. CUP y USD).
               </p>
             </section>
           </div>
@@ -1096,7 +1138,7 @@ export default function DashboardFinanciero() {
                     {movimientosFiltrados.map((movimiento) => (
                       <tr key={movimiento.id}>
                         <td>
-                          {movimiento.fecha.slice(0, 10)}
+                          {formatearFecha(movimiento.fecha)}
                         </td>
 
                         <td>
@@ -1112,7 +1154,7 @@ export default function DashboardFinanciero() {
                         </td>
 
                         <td>{movimiento.descripcion}</td>
-                        <td>{movimiento.moneda}</td>
+                        <td className={movimiento.moneda === 'SIN MONEDA' ? 'finanzas-moneda-incidencia' : undefined}>{etiquetaMoneda(movimiento.moneda)}</td>
 
                         <td
                           className={

@@ -103,7 +103,7 @@ export default function Nomenclador({
     <div className="admin-seccion">
       <div className="admin-section-header">
         <div>
-          <h2>Nomenclador</h2>
+          <h2>Monedas</h2>
           <p className="page-subtitle">Administra las monedas que se usan en los servicios.</p>
         </div>
         <button
@@ -151,7 +151,6 @@ export default function Nomenclador({
       )}
 
       <div className="lista-servicios">
-        <h2>Monedas actuales</h2>
         {monedas.length === 0 ? (
           <p className="empty">
             {cargando && !datosCargados ? 'Cargando monedas...' : 'No hay monedas registradas.'}

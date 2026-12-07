@@ -8,7 +8,7 @@ import ClientesView from '../admin/ClientesView'
 import ConfiguracionView from '../admin/ConfiguracionView'
 import DashboardView from '../admin/DashboardView'
 import LoginView from '../admin/LoginView'
-import Nomenclador from '../admin/Nomenclador'
+import Nomenclador from '../admin/Moneda'
 import ServiciosView from '../admin/ServiciosView'
 import ProductosView from '../admin/productos/ProductosView'
 import { useAdminDatos } from '../admin/useAdminDatos'
@@ -172,7 +172,7 @@ export default function Administrador({
               />
             )}
 
-            {admin.seccion === 'nomenclador' && (
+            {admin.seccion === 'monedas' && (
               <Nomenclador
                 monedas={admin.monedas}
                 cargando={admin.cargandoDashboard}

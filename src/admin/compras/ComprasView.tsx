@@ -340,7 +340,7 @@ export default function ComprasView() {
           <h2>Compras</h2>
 
           <p className="page-subtitle">
-            Registra las compras de materiales e insumos de la clA-nica.
+            Registra las compras de materiales e insumos de la clínica.
           </p>
         </div>
 
