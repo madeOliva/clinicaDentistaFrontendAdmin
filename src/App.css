@@ -580,6 +580,21 @@
   background: #dbeafe;
 }
 
+.permisos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0.5rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.permiso-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--color-texto);
+}
+
 .servicio-acciones {
   display: flex;
   gap: 0.5rem;

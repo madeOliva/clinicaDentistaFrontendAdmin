@@ -46,6 +46,7 @@ import type {
   UsuarioNuevo,
   UsuarioActualizacion,
   UsuarioSesion,
+  ModuloUsuario,
 } from '../api'
 
 import type { Servicio } from '../types'
@@ -60,8 +61,25 @@ export function useAdminDatos() {
   // a la administración se debe iniciar sesión de nuevo.
   const [autenticado, setAutenticado] = useState(false)
   const [usuario, setUsuario] = useState<UsuarioSesion | null>(null)
-
   const [seccion, setSeccion] = useState<Seccion>('dashboard')
+
+  const esAdmin = usuario?.role === 'admin'
+
+  const vistaPermitida = useCallback((s: Seccion): boolean => {
+    if (esAdmin) return true
+    if (s === 'notificaciones') return true
+    if (s === 'usuarios') return false
+    const permisos = (usuario?.permisos ?? []) as ModuloUsuario[]
+    return permisos.includes(s as ModuloUsuario)
+  }, [esAdmin, usuario])
+
+  useEffect(() => {
+    if (autenticado && !vistaPermitida(seccion)) {
+      const permisos = (usuario?.permisos ?? []) as ModuloUsuario[]
+      const fallback = (permisos[0] as Seccion) ?? 'notificaciones'
+      setSeccion(fallback)
+    }
+  }, [autenticado, seccion, vistaPermitida, usuario])
 
   const [servicios, setServicios] = useState<Servicio[]>([])
   const [serviciosBackend, setServiciosBackend] = useState<ServicioBackend[]>([])
@@ -200,29 +218,36 @@ export function useAdminDatos() {
         setServiciosBackend(serviciosData)
 
         setServicios(
-          serviciosData.map((s) => ({
-            id: s._id,
-            nombre: s.nombreServicio,
-            descripcion: s.descripcionServicio,
-            precio: s.precioServicio,
-            moneda: monedaPorId.get(s.monedaServicio) ?? '',
-            disponible: s.disponible !== false,
+          serviciosData.map((s) => {
+            const moneda =
+              typeof s.monedaServicio === 'string'
+                ? (monedaPorId.get(s.monedaServicio) ?? s.monedaServicio ?? '')
+                : (s.monedaServicio?.tipoMoneda ?? '')
 
-            materiales: (s.materiales ?? []).map((m) => {
-              const producto =
-                typeof m.producto === 'string'
-                  ? null
-                  : m.producto
+            return {
+              id: s._id,
+              nombre: s.nombreServicio,
+              descripcion: s.descripcionServicio,
+              precio: s.precioServicio,
+              moneda,
+              disponible: s.disponible !== false,
 
-              return {
-                producto: producto?._id ?? m.producto as string,
-                nombre: producto?.nombre,
-                codigo: producto?.codigo,
-                unidadMedida: producto?.unidadMedida,
-                cantidad: m.cantidad,
-              }
-            }),
-          }))
+              materiales: (s.materiales ?? []).map((m) => {
+                const producto =
+                  typeof m.producto === 'string'
+                    ? null
+                    : m.producto
+
+                return {
+                  producto: producto?._id ?? (m.producto as string),
+                  nombre: producto?.nombre,
+                  codigo: producto?.codigo,
+                  unidadMedida: producto?.unidadMedida,
+                  cantidad: m.cantidad,
+                }
+              }),
+            }
+          })
         )
 
         setClientes(clientesData)
