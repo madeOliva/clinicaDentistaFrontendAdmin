@@ -95,6 +95,7 @@ export default function DashboardView({
   error,
   onReintentar,
   onSeleccionarDia,
+  nombreUsuario,
 }: {
   servicios: Servicio[]
   serviciosBackend: ServicioBackend[]
@@ -107,6 +108,7 @@ export default function DashboardView({
   error: string
   onReintentar: () => void
   onSeleccionarDia: (fecha: string) => void
+  nombreUsuario?: string
 }) {
   const fechasConCita = new Set(citas.map((c) => c.fecha.slice(0, 10)))
 
@@ -129,7 +131,7 @@ export default function DashboardView({
   return (
     <div className="admin-seccion dashboard-seccion">
       <div className="dashboard-header">
-        <h2 className="dashboard-bienvenida">Bienvenido Admin!</h2>
+        <h2 className="dashboard-bienvenida">Bienvenido {nombreUsuario || 'Admin'}!</h2>
         <div className="dashboard-fecha">
           <Icono nombre="citas" size={18} />
           <span className="dashboard-fecha-texto">

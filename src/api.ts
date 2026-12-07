@@ -116,7 +116,6 @@ export type ModuloUsuario =
   | 'compras'
   | 'movimientos'
   | 'monedas'
-  | 'nomenclador'
   | 'categorias'
   | 'configuracion'
 
@@ -131,7 +130,6 @@ export const MODULOS_DISPONIBLES: { id: ModuloUsuario; label: string }[] = [
   { id: 'finanzas', label: 'Resumen financiero' },
   { id: 'monedas', label: 'Monedas' },
   { id: 'categorias', label: 'Categorías' },
-  { id: 'nomenclador', label: 'Nomencladores' },
   { id: 'configuracion', label: 'Configuración' },
   { id: 'usuarios', label: 'Usuarios' },
 ]

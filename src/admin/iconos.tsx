@@ -21,6 +21,7 @@ export type NombreIcono =
   | 'muela'
   | 'lista'
   | 'categorias'
+  | 'perfil'
 
 export function Icono({ nombre, size = 18 }: { nombre: NombreIcono; size?: number }) {
   const caminos: Record<NombreIcono, ReactElement> = {
@@ -195,6 +196,13 @@ export function Icono({ nombre, size = 18 }: { nombre: NombreIcono; size?: numbe
     muela: (
       <>
         <path d="M7 3c-2 0-4 2-4 5 0 4 2 5 3 10 .5 2 1.5 3 3 3 2 0 2-5 3-5s1 5 3 5c1.5 0 2.5-1 3-3 1-5 3-6 3-10 0-3-2-5-4-5-2 0-3 1-5 1S9 3 7 3Z" />
+      </>
+    ),
+
+    perfil: (
+      <>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
       </>
     ),
   }

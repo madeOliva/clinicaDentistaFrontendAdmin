@@ -95,6 +95,7 @@ export default function Administrador({
                 error={admin.errorDashboard}
                 onReintentar={admin.revisar}
                 onSeleccionarDia={admin.abrirModalDia}
+                nombreUsuario={admin.usuario?.nombre}
               />
             )}
 

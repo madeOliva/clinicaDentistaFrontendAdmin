@@ -194,65 +194,80 @@ export function useAdminDatos() {
 
     async function cargarDatos() {
       try {
-        const [
-          serviciosData,
-          monedasData,
-          clientesData,
-          citasData,
-          diasData,
-        ] = await Promise.all([
-          getServicios(),
-          getMonedas(),
-          getClientes(),
-          getCitas(),
-          getDiasInhabilitados(),
-        ])
+        const [serviciosRes, monedasRes, clientesRes, citasRes, diasRes] =
+          await Promise.allSettled([
+            getServicios(),
+            getMonedas(),
+            getClientes(),
+            getCitas(),
+            getDiasInhabilitados(),
+          ])
 
         if (!activo) return
 
-        const monedaPorId = new Map(
-          monedasData.map((m) => [m._id, m.tipoMoneda])
-        )
+        const serviciosData =
+          serviciosRes.status === 'fulfilled' ? serviciosRes.value : null
+        const monedasData =
+          monedasRes.status === 'fulfilled' ? monedasRes.value : null
+        const clientesData =
+          clientesRes.status === 'fulfilled' ? clientesRes.value : null
+        const citasData = citasRes.status === 'fulfilled' ? citasRes.value : null
+        const diasData = diasRes.status === 'fulfilled' ? diasRes.value : null
 
-        setMonedas(monedasData)
-        setServiciosBackend(serviciosData)
+        const todasFallaron = [serviciosRes, monedasRes, clientesRes, citasRes, diasRes]
+          .every((r) => r.status === 'rejected')
 
-        setServicios(
-          serviciosData.map((s) => {
-            const moneda =
-              typeof s.monedaServicio === 'string'
-                ? (monedaPorId.get(s.monedaServicio) ?? s.monedaServicio ?? '')
-                : (s.monedaServicio?.tipoMoneda ?? '')
+        if (todasFallaron) {
+          setErrorDashboard('No se pudo conectar con el backend.')
+          return
+        }
 
-            return {
-              id: s._id,
-              nombre: s.nombreServicio,
-              descripcion: s.descripcionServicio,
-              precio: s.precioServicio,
-              moneda,
-              disponible: s.disponible !== false,
+        if (monedasData) setMonedas(monedasData)
 
-              materiales: (s.materiales ?? []).map((m) => {
-                const producto =
-                  typeof m.producto === 'string'
-                    ? null
-                    : m.producto
+        if (serviciosData) {
+          const monedasFuente = monedasData ?? []
+          const monedaPorId = new Map(
+            monedasFuente.map((m) => [m._id, m.tipoMoneda])
+          )
 
-                return {
-                  producto: producto?._id ?? (m.producto as string),
-                  nombre: producto?.nombre,
-                  codigo: producto?.codigo,
-                  unidadMedida: producto?.unidadMedida,
-                  cantidad: m.cantidad,
-                }
-              }),
-            }
-          })
-        )
+          setServiciosBackend(serviciosData)
+          setServicios(
+            serviciosData.map((s) => {
+              const moneda =
+                typeof s.monedaServicio === 'string'
+                  ? (monedaPorId.get(s.monedaServicio) ?? s.monedaServicio ?? '')
+                  : (s.monedaServicio?.tipoMoneda ?? '')
 
-        setClientes(clientesData)
-        setCitas(citasData)
-        setDiasInhabilitados(diasData)
+              return {
+                id: s._id,
+                nombre: s.nombreServicio,
+                descripcion: s.descripcionServicio,
+                precio: s.precioServicio,
+                moneda,
+                disponible: s.disponible !== false,
+
+                materiales: (s.materiales ?? []).map((m) => {
+                  const producto =
+                    typeof m.producto === 'string'
+                      ? null
+                      : m.producto
+
+                  return {
+                    producto: producto?._id ?? (m.producto as string),
+                    nombre: producto?.nombre,
+                    codigo: producto?.codigo,
+                    unidadMedida: producto?.unidadMedida,
+                    cantidad: m.cantidad,
+                  }
+                }),
+              }
+            })
+          )
+        }
+
+        if (clientesData) setClientes(clientesData)
+        if (citasData) setCitas(citasData)
+        if (diasData) setDiasInhabilitados(diasData)
 
         setDatosCargados(true)
         setErrorDashboard('')

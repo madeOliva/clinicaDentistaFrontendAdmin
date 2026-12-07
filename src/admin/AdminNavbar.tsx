@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { useContacto } from '../contactConfig'
 import type { UsuarioSesion } from '../api'
+import { Icono } from './iconos'
 import './AdminNavbar.css'
 
 export default function AdminNavbar({
@@ -101,7 +102,8 @@ export default function AdminNavbar({
                   onPerfil?.()
                 }}
               >
-                Perfil
+                <Icono nombre="perfil" size={16} />
+                <span>Perfil</span>
               </button>
 
               <button
@@ -113,7 +115,8 @@ export default function AdminNavbar({
                   onCerrarSesion?.()
                 }}
               >
-                Salir
+                <Icono nombre="logout" size={16} />
+                <span>Salir</span>
               </button>
             </div>
           )}
