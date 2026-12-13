@@ -1,8 +1,8 @@
 ﻿
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 
-import { getProductos } from '../api'
+import { deleteServicio, getProductos } from '../api'
 import type { MonedaBackend } from '../api'
 
 import type { Servicio, MaterialServicio } from '../types'
@@ -10,6 +10,7 @@ import type { Producto } from './productos/productos.types'
 
 import { formVacio } from './admin'
 import ConfirmarEliminacion from '../components/ConfirmarEliminacion'
+import TablaAcciones from '../components/TablaAcciones'
 
 type FormularioServicio = typeof formVacio & {
   materiales: MaterialServicio[]
@@ -51,6 +52,12 @@ export default function ServiciosView({
   const [cargandoProductos, setCargandoProductos] = useState(false)
   const [errorProductos, setErrorProductos] = useState('')
   const [paginaServicios, setPaginaServicios] = useState(0)
+  const tablaRef = useRef<HTMLTableElement>(null)
+
+  async function borrarTodosLosServicios() {
+    await Promise.all(servicios.map((servicio) => deleteServicio(servicio.id)))
+    onRevision()
+  }
 
   const [form, setForm] = useState<FormularioServicio>(formularioInicial)
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
@@ -357,7 +364,7 @@ export default function ServiciosView({
                 onClick={cerrarFormulario}
                 aria-label="Cerrar"
               >
-                ×
+                ✕
               </button>
             </div>
 
@@ -490,8 +497,14 @@ export default function ServiciosView({
       )}
 
       {/* LISTA DE SERVICIOS */}
+      <TablaAcciones
+        tablaRef={tablaRef}
+        nombre="Servicios"
+        onBorrar={borrarTodosLosServicios}
+      />
+
       <div className="orders-table-wrap">
-        <table className="orders-table">
+        <table className="orders-table" ref={tablaRef}>
           <thead>
             <tr>
               <th>Servicio</th>
@@ -608,7 +621,7 @@ export default function ServiciosView({
                 onClick={cancelar}
                 aria-label="Cerrar"
               >
-                ×
+                ✕
               </button>
             </div>
 

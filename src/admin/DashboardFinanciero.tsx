@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   COMPRAS_ACTUALIZADAS_KEY,
   COMPRAS_CAMBIARON_EVENTO,
@@ -11,6 +11,7 @@ import {
   type MonedaBackend,
 } from '../api'
 import './DashboardFinanciero.css'
+import TablaAcciones from '../components/TablaAcciones'
 
 function hoyClaveLocal(): string {
   const ahora = new Date()
@@ -168,6 +169,7 @@ export default function DashboardFinanciero() {
   const [citas, setCitas] = useState<CitaBackend[]>([])
   const [compras, setCompras] = useState<CompraBackend[]>([])
   const [monedas, setMonedas] = useState<MonedaBackend[]>([])
+  const tablaRef = useRef<HTMLTableElement>(null)
 
   const [desde, setDesde] = useState(primerDiaMes)
   const [hasta, setHasta] = useState(hoyClaveLocal)
@@ -715,7 +717,7 @@ export default function DashboardFinanciero() {
 
       {rangoInvalido && (
         <div className="finanzas-error" role="alert">
-          El rango de fechas no es v?lido: la fecha "Desde" no puede ser posterior a "Hasta".
+          El rango de fechas no es válido: la fecha "Desde" no puede ser posterior a "Hasta".
         </div>
       )}
 
@@ -738,9 +740,9 @@ export default function DashboardFinanciero() {
         <div className="finanzas-alerta-incidencia" role="alert">
           <strong>{operacionesSinMoneda}</strong>{' '}
           {operacionesSinMoneda === 1
-            ? 'operaci?n sin moneda definida.'
+            ? 'operación sin moneda definida.'
             : 'operaciones sin moneda definida.'}{' '}
-          Debe identificarse la moneda de cada operaci?n (incidencia a corregir).
+          Debe identificarse la moneda de cada operación (incidencia a corregir).
         </div>
       )}
 
@@ -773,7 +775,7 @@ export default function DashboardFinanciero() {
                 <h3>Comparación mensual</h3>
 
                 <p>
-                  Mes actual (d?a 1 a hoy) frente al mismo per?odo del mes anterior. No usa el filtro de fechas; cada moneda se compara por separado.
+                  Mes actual (día 1 a hoy) frente al mismo período del mes anterior. No usa el filtro de fechas; cada moneda se compara por separado.
                 </p>
               </div>
             </div>
@@ -880,7 +882,7 @@ export default function DashboardFinanciero() {
                       </div>
 
                       <p className="finanzas-comparacion-nota">
-                        Variaci�n respecto al mismo per�odo del mes anterior (mismo d�a de corte).
+                        Variación respecto al mismo período del mes anterior (mismo día de corte).
                       </p>
                     </article>
                   )
@@ -911,7 +913,7 @@ export default function DashboardFinanciero() {
                       >
                                                 <div className="finanzas-moneda-titulo">
                           <h4 className={item.moneda === 'SIN MONEDA' ? 'finanzas-moneda-incidencia' : undefined}>{etiquetaMoneda(item.moneda)}</h4>
-                          <span>Balance del per?odo</span>
+                          <span>Balance del período</span>
                         </div>
                         {item.moneda === 'SIN MONEDA' && (
                           <p className="finanzas-incidencia-nota">Incidencia: defina la moneda.</p>
@@ -1122,8 +1124,15 @@ export default function DashboardFinanciero() {
                 seleccionadas.
               </p>
             ) : (
-              <div className="finanzas-tabla-contenedor">
-                <table className="finanzas-tabla">
+              <>
+                <TablaAcciones
+                  tablaRef={tablaRef}
+                  nombre="Historial financiero"
+                  permitirBorrar={false}
+                />
+
+                <div className="finanzas-tabla-contenedor">
+                  <table className="finanzas-tabla" ref={tablaRef}>
                   <thead>
                     <tr>
                       <th>Fecha</th>
@@ -1173,6 +1182,7 @@ export default function DashboardFinanciero() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </section>
         </>

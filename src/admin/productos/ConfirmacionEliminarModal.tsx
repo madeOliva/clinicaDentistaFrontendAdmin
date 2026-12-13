@@ -25,6 +25,15 @@ export default function ConfirmacionEliminarModal({
         className="modal-card modal-eliminar"
         onClick={(e) => e.stopPropagation()}
       >
+        <button
+          type="button"
+          className="modal-close"
+          onClick={onCerrar}
+          aria-label="Cerrar"
+        >
+          ✕
+        </button>
+
         {!eliminado ? (
           <>
             <div className="modal-eliminar-icono">

@@ -182,7 +182,18 @@ export default function ProductoFormModal({
         className="modal-card producto-form-modal"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2>{editando ? 'Editar producto' : 'Agregar producto'}</h2>
+        <div className="modal-header">
+          <h2>{editando ? 'Editar producto' : 'Agregar producto'}</h2>
+
+          <button
+            type="button"
+            className="modal-close"
+            onClick={onCerrar}
+            aria-label="Cerrar"
+          >
+            ✕
+          </button>
+        </div>
 
         <form onSubmit={handleSubmit}>
           <div className="campo-row">

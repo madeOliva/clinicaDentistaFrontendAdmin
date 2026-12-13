@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 
 import {
@@ -15,6 +15,7 @@ import type {
 } from '../../api'
 import type { DataTableColumn } from '../productos/DataTable'
 import DataTable from '../productos/DataTable'
+import TablaAcciones from '../../components/TablaAcciones'
 
 interface FormularioCategoria {
     nombre: string
@@ -41,10 +42,18 @@ export default function CategoriasView() {
 
     const [formulario, setFormulario] =
         useState<FormularioCategoria>(formularioVacio)
+    const tablaRef = useRef<HTMLTableElement>(null)
 
     useEffect(() => {
         cargarCategorias()
     }, [])
+
+    async function borrarTodasLasCategorias() {
+        await Promise.all(
+            categorias.map((categoria) => deleteCategoria(categoria._id)),
+        )
+        await cargarCategorias()
+    }
 
     async function cargarCategorias() {
         try {
@@ -251,11 +260,18 @@ export default function CategoriasView() {
                 </div>
             )}
 
+            <TablaAcciones
+                tablaRef={tablaRef}
+                nombre="Categorías"
+                onBorrar={borrarTodasLasCategorias}
+            />
+
             <DataTable
                 columns={columnas}
                 data={categorias}
                 loading={cargando}
                 getRowId={(categoria) => categoria._id}
+                tableRef={tablaRef}
                 emptyMessage="No hay categorías registradas."
                 onEdit={abrirFormularioEditar}
                 onDelete={eliminarCategoria}
@@ -270,11 +286,22 @@ export default function CategoriasView() {
                         className="modal-card"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <h2>
-                            {categoriaEditando
-                                ? 'Editar categoría'
-                                : 'Agregar categoría'}
-                        </h2>
+                        <div className="modal-header">
+                            <h2>
+                                {categoriaEditando
+                                    ? 'Editar categoría'
+                                    : 'Agregar categoría'}
+                            </h2>
+
+                            <button
+                                type="button"
+                                className="modal-close"
+                                onClick={cerrarFormulario}
+                                aria-label="Cerrar"
+                            >
+                                ✕
+                            </button>
+                        </div>
 
                         <form onSubmit={guardarCategoria}>
                             <div className="campo">

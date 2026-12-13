@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 
 import './MovimientosView.css'
-import { type MovimientoBackend, type TipoMovimiento, getProductos, getMovimientos, createMovimiento } from '../../api'
+import { type MovimientoBackend, type TipoMovimiento, getProductos, getMovimientos, createMovimiento, deleteMovimiento } from '../../api'
 import DataTable, { type DataTableColumn } from '../productos/DataTable'
 import type { Producto } from '../productos/productos.types'
+import TablaAcciones from '../../components/TablaAcciones'
 
 
 export default function MovimientosView() {
@@ -29,6 +30,14 @@ export default function MovimientosView() {
   const [filtroTipo, setFiltroTipo] = useState('Todos')
   const [fechaDesde, setFechaDesde] = useState('')
   const [fechaHasta, setFechaHasta] = useState('')
+  const tablaRef = useRef<HTMLTableElement>(null)
+
+  async function borrarTodosLosMovimientos() {
+    await Promise.all(
+      movimientos.map((movimiento) => deleteMovimiento(movimiento._id)),
+    )
+    await cargarDatos()
+  }
 
   // Cargar productos y movimientos desde el backend.
   const cargarDatos = async () => {
@@ -327,7 +336,22 @@ export default function MovimientosView() {
             className="modal-card"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2>Registrar movimiento</h2>
+            <div className="modal-header">
+              <h2>Registrar movimiento</h2>
+
+              <button
+                type="button"
+                className="modal-close"
+                onClick={() => {
+                  setMostrarFormulario(false)
+                  setErrorApi('')
+                }}
+                disabled={guardando}
+                aria-label="Cerrar"
+              >
+                ✕
+              </button>
+            </div>
 
             <form onSubmit={registrarMovimiento}>
               <div className="campo">
@@ -557,11 +581,18 @@ export default function MovimientosView() {
           </button>
         </div>
 
+        <TablaAcciones
+          tablaRef={tablaRef}
+          nombre="Movimientos"
+          onBorrar={borrarTodosLosMovimientos}
+        />
+
         <DataTable
           columns={columnas}
           data={movimientosFiltrados}
           loading={cargando}
           getRowId={(movimiento) => movimiento._id}
+          tableRef={tablaRef}
           emptyMessage={
             errorApi
               ? 'No se pudieron mostrar los movimientos.'

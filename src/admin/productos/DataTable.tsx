@@ -1,5 +1,5 @@
 
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 
 export interface DataTableColumn<T> {
   key: keyof T
@@ -15,6 +15,7 @@ interface DataTableProps<T> {
   emptyMessage?: string
   onEdit?: (row: T) => void
   onDelete?: (row: T) => void
+  tableRef?: RefObject<HTMLTableElement | null>
 }
 
 export default function DataTable<T>({
@@ -25,12 +26,13 @@ export default function DataTable<T>({
   emptyMessage = 'No hay registros para mostrar.',
   onEdit,
   onDelete,
+  tableRef,
 }: DataTableProps<T>) {
   const mostrarAcciones = Boolean(onEdit || onDelete)
 
   return (
     <div className="orders-table-wrap inventario-tabla-wrap">
-      <table className="orders-table inventario-tabla">
+      <table className="orders-table inventario-tabla" ref={tableRef}>
         <thead>
           <tr>
             {columns.map((columna) => (

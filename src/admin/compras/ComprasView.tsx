@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 
 
@@ -19,6 +19,7 @@ import {
 import DataTable, { type DataTableColumn } from '../productos/DataTable'
 import type { Producto } from '../productos/productos.types'
 import ConfirmarEliminacion from '../../components/ConfirmarEliminacion'
+import TablaAcciones from '../../components/TablaAcciones'
 
 export default function ComprasView() {
   const [compras, setCompras] = useState<CompraBackend[]>([])
@@ -48,6 +49,12 @@ export default function ComprasView() {
   const [compraEliminar, setCompraEliminar] =
     useState<CompraBackend | null>(null)
   const [eliminando, setEliminando] = useState(false)
+  const tablaRef = useRef<HTMLTableElement>(null)
+
+  async function borrarTodasLasCompras() {
+    await Promise.all(compras.map((compra) => deleteCompra(compra._id)))
+    await cargarDatos()
+  }
 
   // Cargar compras, productos y monedas.
   const cargarDatos = async () => {
@@ -371,11 +378,22 @@ export default function ComprasView() {
             className="modal-card producto-form-modal"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2>
-              {compraEditando
-                ? 'Editar compra'
-                : 'Registrar nueva compra'}
-            </h2>
+            <div className="modal-header">
+              <h2>
+                {compraEditando
+                  ? 'Editar compra'
+                  : 'Registrar nueva compra'}
+              </h2>
+
+              <button
+                type="button"
+                className="modal-close"
+                onClick={cerrarFormulario}
+                aria-label="Cerrar"
+              >
+                ✕
+              </button>
+            </div>
 
             <form onSubmit={registrarCompra}>
               <div className="campo-row">
@@ -564,11 +582,18 @@ export default function ComprasView() {
           </button>
         </div>
 
+        <TablaAcciones
+          tablaRef={tablaRef}
+          nombre="Compras"
+          onBorrar={borrarTodasLasCompras}
+        />
+
         <DataTable
           columns={columnas}
           data={compras}
           loading={cargando}
           getRowId={(compra) => compra._id}
+          tableRef={tablaRef}
           emptyMessage="Todavía no hay compras registradas."
           onEdit={abrirEdicion}
           onDelete={(compra) => setCompraEliminar(compra)}

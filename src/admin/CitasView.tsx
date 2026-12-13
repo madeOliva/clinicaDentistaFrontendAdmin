@@ -1,8 +1,9 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 
 import CalendarioCitas from '../components/CalendarioCitas'
+import { deleteCita } from '../api'
 import type {
   CitaBackend,
   CitaNueva,
@@ -14,6 +15,7 @@ import type {
 import { citaVacio, formatearFecha } from './admin'
 import { useContacto } from '../contactConfig'
 import ConfirmarEliminacion from '../components/ConfirmarEliminacion'
+import TablaAcciones from '../components/TablaAcciones'
 
 const CITA_POR_PAGINA = 8
 
@@ -203,6 +205,13 @@ export default function CitasView({
 
   const [paginaCitas, setPaginaCitas] = useState(0)
   const [citaProcesando, setCitaProcesando] = useState<string | null>(null)
+
+  const tablaRef = useRef<HTMLTableElement>(null)
+
+  async function borrarTodasLasCitas() {
+    await Promise.all(citas.map((cita) => deleteCita(cita._id)))
+    onRevision()
+  }
 
   // Realizar una cita y descontar los materiales
   async function manejarRealizarCita(cita: CitaBackend) {
@@ -559,8 +568,14 @@ export default function CitasView({
       )}
 
       {/* Tabla de citas */}
+      <TablaAcciones
+        tablaRef={tablaRef}
+        nombre="Citas"
+        onBorrar={borrarTodasLasCitas}
+      />
+
       <div className="orders-table-wrap">
-        <table className="orders-table">
+        <table className="orders-table" ref={tablaRef}>
           <thead>
             <tr>
               <th>Cliente</th>

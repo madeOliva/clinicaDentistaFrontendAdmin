@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type {
   UsuarioBackend,
@@ -8,7 +8,10 @@ import type {
   ModuloUsuario,
 } from '../api'
 import { MODULOS_DISPONIBLES } from '../api'
+import { deleteUsuario } from '../api'
 import ConfirmarEliminacion from '../components/ConfirmarEliminacion'
+import CampoPassword from '../components/CampoPassword'
+import TablaAcciones from '../components/TablaAcciones'
 
 interface UsuariosViewProps {
   usuarios: UsuarioBackend[]
@@ -74,10 +77,20 @@ export default function UsuariosView({
   const [usuarioPermisos, setUsuarioPermisos] = useState<UsuarioBackend | null>(null)
   const [permisosEdit, setPermisosEdit] = useState<ModuloUsuario[]>([])
   const [guardandoPermisos, setGuardandoPermisos] = useState(false)
+  const tablaRef = useRef<HTMLTableElement>(null)
 
   useEffect(() => {
     void onCargarUsuarios()
   }, [onCargarUsuarios])
+
+  async function borrarTodosLosUsuarios() {
+    const ids = usuarios
+      .map((usuario) => usuario._id)
+      .filter((id) => id !== usuarioActualId)
+
+    await Promise.all(ids.map((id) => deleteUsuario(id)))
+    await onCargarUsuarios()
+  }
 
   function limpiarFormulario() {
     setFormulario(formularioVacio)
@@ -130,11 +143,11 @@ export default function UsuariosView({
     const password = formulario.password
 
     if (!nombre || !telefono) {
-      onMostrarModal('error', 'Datos incompletos', 'Debes completar el nombre y el tel?fono.')
+      onMostrarModal('error', 'Datos incompletos', 'Debes completar el nombre y el teléfono.')
       return
     }
     if (!editando && !password.trim()) {
-      onMostrarModal('error', 'Contrase?a requerida', 'Debes introducir una contrase?a para el nuevo usuario.')
+      onMostrarModal('error', 'Contraseña requerida', 'Debes introducir una contraseña para el nuevo usuario.')
       return
     }
 
@@ -148,7 +161,7 @@ export default function UsuariosView({
       } else {
         const datos: UsuarioNuevo = { nombre, telefono, password, role: formulario.role, permisos: formulario.permisos }
         await onAgregarUsuario(datos)
-        onMostrarModal('exito', 'Usuario creado', 'El usuario se registr? correctamente.')
+        onMostrarModal('exito', 'Usuario creado', 'El usuario se registró correctamente.')
       }
       limpiarFormulario()
     } catch (err) {
@@ -212,12 +225,18 @@ export default function UsuariosView({
         </div>
       )}
 
+      <TablaAcciones
+        tablaRef={tablaRef}
+        nombre="Usuarios"
+        onBorrar={borrarTodosLosUsuarios}
+      />
+
       <div className="orders-table-wrap">
-        <table className="orders-table">
+        <table className="orders-table" ref={tablaRef}>
           <thead>
             <tr>
               <th>Nombre</th>
-              <th>Tel?fono</th>
+              <th>Teléfono</th>
               <th>Rol</th>
               <th>Fecha de registro</th>
               <th>Acciones</th>
@@ -227,7 +246,7 @@ export default function UsuariosView({
             {usuarios.length === 0 ? (
               <tr>
                 <td className="table-empty" colSpan={5}>
-                  {cargando ? 'Cargando usuarios...' : 'Todav?a no hay usuarios registrados.'}
+                  {cargando ? 'Cargando usuarios...' : 'Todavía no hay usuarios registrados.'}
                 </td>
               </tr>
             ) : (
@@ -274,7 +293,7 @@ export default function UsuariosView({
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2>{editando ? 'Editar usuario' : 'Nuevo usuario'}</h2>
-              <button type="button" className="modal-close" onClick={limpiarFormulario} disabled={guardando} aria-label="Cerrar">?</button>
+              <button type="button" className="modal-close" onClick={limpiarFormulario} disabled={guardando} aria-label="Cerrar">✕</button>
             </div>
             <form onSubmit={guardarUsuario}>
               <div className="campo">
@@ -283,12 +302,12 @@ export default function UsuariosView({
               </div>
               <div className="campo-row">
                 <div className="campo">
-                  <label htmlFor="usuario-telefono">Tel?fono</label>
-                  <input id="usuario-telefono" type="tel" value={formulario.telefono} onChange={(e) => actualizarCampo('telefono', e.target.value)} placeholder="Tel?fono" required disabled={guardando} />
+                  <label htmlFor="usuario-telefono">Teléfono</label>
+                  <input id="usuario-telefono" type="tel" value={formulario.telefono} onChange={(e) => actualizarCampo('telefono', e.target.value)} placeholder="Teléfono" required disabled={guardando} />
                 </div>
                 <div className="campo">
-                  <label htmlFor="usuario-password">Contrase?a{editando ? ' (opcional)' : ''}</label>
-                  <input id="usuario-password" type="password" value={formulario.password} onChange={(e) => actualizarCampo('password', e.target.value)} placeholder={editando ? 'Vac?o para conservar la actual' : 'Contrase?a'} required={!editando} disabled={guardando} autoComplete="new-password" />
+                  <label htmlFor="usuario-password">Contraseña{editando ? ' (opcional)' : ''}</label>
+                  <CampoPassword id="usuario-password" value={formulario.password} onChange={(e) => actualizarCampo('password', e.target.value)} placeholder={editando ? 'Vacío para conservar la actual' : 'Contraseña'} required={!editando} disabled={guardando} autoComplete="new-password" />
                 </div>
               </div>
               <div className="campo">
@@ -334,7 +353,7 @@ export default function UsuariosView({
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2>Accesos de {usuarioPermisos.nombre}</h2>
-              <button type="button" className="modal-close" onClick={() => setUsuarioPermisos(null)} disabled={guardandoPermisos} aria-label="Cerrar">?</button>
+              <button type="button" className="modal-close" onClick={() => setUsuarioPermisos(null)} disabled={guardandoPermisos} aria-label="Cerrar">✕</button>
             </div>
             <p className="page-subtitle">Selecciona las vistas a las que este usuario puede acceder.</p>
             <div className="permisos-grid">
@@ -358,13 +377,13 @@ export default function UsuariosView({
       <ConfirmarEliminacion
         abierto={!!usuarioEliminar}
         titulo="Eliminar usuario"
-        textoConfirmar="S?, eliminar"
+        textoConfirmar="Sí, eliminar"
         cargando={eliminando}
         onCancelar={() => setUsuarioEliminar(null)}
         onConfirmar={confirmarEliminacion}
       >
         {usuarioEliminar && (
-          <p>?Est?s seguro de que deseas eliminar al usuario <strong>{usuarioEliminar.nombre}</strong>?</p>
+          <p>¿Estás seguro de que deseas eliminar al usuario <strong>{usuarioEliminar.nombre}</strong>?</p>
         )}
       </ConfirmarEliminacion>
     </div>

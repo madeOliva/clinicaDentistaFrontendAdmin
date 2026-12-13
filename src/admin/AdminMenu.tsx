@@ -154,8 +154,8 @@ export default function AdminMenu({
             type="button"
             className="sidebar-logout"
             onClick={onCerrarSesion}
-            title="Cerrar sesi?n"
-            aria-label="Cerrar sesi?n"
+            title="Cerrar sesión"
+            aria-label="Cerrar sesión"
           >
             <Icono nombre="logout" size={20} />
           </button>

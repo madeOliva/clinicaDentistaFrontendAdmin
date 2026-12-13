@@ -748,6 +748,10 @@ export async function updateMovimiento(
   return data
 }
 
+export async function deleteMovimiento(id: string): Promise<void> {
+  await api.delete(`/movimientos/${id}`)
+}
+
 // ==========================================
 // COMPRAS
 // ==========================================

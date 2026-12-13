@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { ClienteBackend, ClienteNuevo } from '../api'
+import { deleteCliente } from '../api'
 import {
   ciValido,
   soloLetras,
@@ -13,6 +14,7 @@ import {
 } from '../validaciones'
 import { clienteVacio } from './admin'
 import ConfirmarEliminacion from '../components/ConfirmarEliminacion'
+import TablaAcciones from '../components/TablaAcciones'
 
 const CLIENTE_POR_PAGINA = 8
 
@@ -42,6 +44,12 @@ export default function ClientesView({
   const [clienteAEliminar, setClienteAEliminar] = useState<ClienteBackend | null>(null)
   const [clienteAEditar, setClienteAEditar] = useState<ClienteBackend | null>(null)
   const [paginaClientes, setPaginaClientes] = useState(0)
+  const tablaRef = useRef<HTMLTableElement>(null)
+
+  async function borrarTodosLosClientes() {
+    await Promise.all(clientes.map((cliente) => deleteCliente(cliente._id)))
+    onRevision()
+  }
 
   function validarFormCliente(): Record<string, string> {
     const erroresLocal: Record<string, string> = {}
@@ -312,8 +320,14 @@ export default function ClientesView({
         </div>
       )}
 
+      <TablaAcciones
+        tablaRef={tablaRef}
+        nombre="Clientes"
+        onBorrar={borrarTodosLosClientes}
+      />
+
       <div className="orders-table-wrap">
-        <table className="orders-table">
+        <table className="orders-table" ref={tablaRef}>
           <thead>
             <tr>
               <th>CI</th>

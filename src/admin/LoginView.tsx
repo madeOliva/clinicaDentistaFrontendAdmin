@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 
 import fondoLogin from '../pictures/Fondo.jpeg'
 import iconoLogin from '../pictures/iconob.png'
+import CampoPassword from '../components/CampoPassword'
 
 interface LoginViewProps {
   onLogin: (nombre: string, contraseña: string) => Promise<void>
@@ -100,9 +101,8 @@ export default function LoginView({
             Contraseña
           </label>
 
-          <input
+          <CampoPassword
             id="login-contraseña"
-            type="password"
             required
             autoComplete="current-password"
             value={contraseña}

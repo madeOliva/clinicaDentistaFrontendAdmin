@@ -316,6 +316,51 @@
   min-height: 80px;
 }
 
+.campo-password {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.campo-password input {
+  width: 100%;
+  padding-right: 2.75rem;
+}
+
+.btn-ver-password {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-azul-oscuro);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-ver-password:hover {
+  color: var(--color-azul);
+  background: rgba(59, 130, 246, 0.12);
+}
+
+.btn-ver-password:focus-visible {
+  outline: 2px solid var(--color-azul);
+  outline-offset: 1px;
+}
+
+.btn-ver-password:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .campo input.input-error,
 .campo select.input-error,
 .campo textarea.input-error {
@@ -2203,6 +2248,7 @@
 ====================================== */
 
 .modal-eliminar {
+  position: relative;
   width: 100%;
   max-width: 450px;
   padding: 2rem;
@@ -2321,5 +2367,27 @@
 .admin-layout-cerrado .sidebar-section {
   gap: 0.3rem;
   margin-bottom: 0.5rem;
+}
+
+/* Acciones de tabla (Borrar / PDF) */
+
+.tabla-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+}
+
+.tabla-acciones .btn {
+  padding: 0.55rem 1.1rem;
+  font-size: 0.9rem;
+}
+
+.tabla-acciones-error {
+  color: #b91c1c;
+  font-size: 0.85rem;
+  font-weight: 500;
 }
 

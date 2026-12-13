@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Producto, EstadoStock } from './productos.types'
 
 import {
@@ -13,6 +13,7 @@ import type { CategoriaBackend } from '../../api'
 
 import ProductoFormModal from './ProductoFormModal'
 import ConfirmacionEliminarModal from './ConfirmacionEliminarModal'
+import TablaAcciones from '../../components/TablaAcciones'
 
 import DataTable, {
   type DataTableColumn,
@@ -44,6 +45,8 @@ export default function ProductosView() {
 
   const [estadoSeleccionado, setEstadoSeleccionado] =
     useState('Todos')
+
+  const tablaRef = useRef<HTMLTableElement>(null)
 
   // Cargar productos desde el backend.
   const cargarProductos = async () => {
@@ -79,6 +82,13 @@ export default function ProductosView() {
     void cargarProductos()
     void cargarCategorias()
   }, [])
+
+  async function borrarTodosLosProductos() {
+    await Promise.all(
+      productos.map((producto) => deleteProducto(producto.id)),
+    )
+    await cargarProductos()
+  }
 
   // Categorías del filtro: únicamente las categorías activas.
   const categorias = useMemo(() => {
@@ -509,11 +519,18 @@ export default function ProductosView() {
           </div>
         </div>
 
+        <TablaAcciones
+          tablaRef={tablaRef}
+          nombre="Productos"
+          onBorrar={borrarTodosLosProductos}
+        />
+
         <DataTable
           columns={columnas}
           data={productosFiltrados}
           loading={cargando}
           getRowId={(producto) => producto.id}
+          tableRef={tablaRef}
           emptyMessage={
             errorApi
               ? 'No se pudieron mostrar los productos.'
