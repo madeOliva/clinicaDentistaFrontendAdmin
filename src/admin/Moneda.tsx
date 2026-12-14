@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { MonedaBackend } from '../api'
+import TablaAcciones from '../components/TablaAcciones'
 
 export default function Nomenclador({
   monedas,
@@ -26,6 +27,7 @@ export default function Nomenclador({
   const [monedaAEditar, setMonedaAEditar] = useState<MonedaBackend | null>(null)
   const [formEdit, setFormEdit] = useState('')
   const [monedaAEliminar, setMonedaAEliminar] = useState<MonedaBackend | null>(null)
+  const tablaRef = useRef<HTMLTableElement>(null)
 
   function cerrarFormulario() {
     setMostrarFormulario(false)
@@ -99,6 +101,11 @@ export default function Nomenclador({
     setMonedaAEliminar(null)
   }
 
+  async function borrarTodasLasMonedas() {
+    await Promise.all(monedas.map((m) => onEliminarMoneda(m._id)))
+    onRevision()
+  }
+
   return (
     <div className="admin-seccion">
       <div className="admin-section-header">
@@ -106,12 +113,19 @@ export default function Nomenclador({
           <h2>Monedas</h2>
           <p className="page-subtitle">Administra las monedas que se usan en los servicios.</p>
         </div>
-        <button
-          className="btn btn-primary"
-          onClick={() => setMostrarFormulario(!mostrarFormulario)}
-        >
-          {mostrarFormulario ? 'Cerrar formulario' : '+ Agregar moneda'}
-        </button>
+        <TablaAcciones
+          tablaRef={tablaRef}
+          nombre="Monedas"
+          onBorrar={borrarTodasLasMonedas}
+          accionPrincipal={
+            <button
+              className="btn btn-primary"
+              onClick={() => setMostrarFormulario(!mostrarFormulario)}
+            >
+              {mostrarFormulario ? 'Cerrar formulario' : '+ Agregar moneda'}
+            </button>
+          }
+        />
       </div>
 
       {mostrarFormulario && (
@@ -150,33 +164,45 @@ export default function Nomenclador({
         </div>
       )}
 
-      <div className="lista-servicios">
-        {monedas.length === 0 ? (
-          <p className="empty">
-            {cargando && !datosCargados ? 'Cargando monedas...' : 'No hay monedas registradas.'}
-          </p>
-        ) : (
-          <ul>
-            {monedas.map((m) => (
-              <li key={m._id} className="servicio-item">
-                <div className="servicio-info">
-                  <strong>{m.tipoMoneda}</strong>
-                </div>
-                <div className="servicio-acciones">
-                  <button className="btn btn-small btn-outline" onClick={() => abrirEditar(m)}>
-                    Editar
-                  </button>
-                  <button
-                    className="btn btn-small btn-danger"
-                    onClick={() => setMonedaAEliminar(m)}
-                  >
-                    Eliminar
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
+      <div className="orders-table-wrap">
+        <table className="orders-table" ref={tablaRef}>
+          <thead>
+            <tr>
+              <th>Moneda</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {monedas.length === 0 ? (
+              <tr>
+                <td className="table-empty" colSpan={2}>
+                  {cargando && !datosCargados ? 'Cargando monedas...' : 'No hay monedas registradas.'}
+                </td>
+              </tr>
+            ) : (
+              monedas.map((m) => (
+                <tr key={m._id}>
+                  <td>
+                    <strong>{m.tipoMoneda}</strong>
+                  </td>
+                  <td>
+                    <div className="servicio-acciones">
+                      <button className="btn btn-small btn-outline" onClick={() => abrirEditar(m)}>
+                        Editar
+                      </button>
+                      <button
+                        className="btn btn-small btn-danger"
+                        onClick={() => setMonedaAEliminar(m)}
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
       </div>
 
       {monedaAEditar && (

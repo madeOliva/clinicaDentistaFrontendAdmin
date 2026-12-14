@@ -137,6 +137,19 @@
   color: #fff;
 }
 
+.btn-danger:hover {
+  background: #b91c1c;
+}
+
+.btn-secondary {
+  background: #6b7280;
+  color: #fff;
+}
+
+.btn-secondary:hover {
+  background: #4b5563;
+}
+
 .btn-red {
   background: rgba(255, 255, 255, 0.75);
   color: var(--color-azul);
@@ -2369,7 +2382,7 @@
   margin-bottom: 0.5rem;
 }
 
-/* Acciones de tabla (Borrar / PDF) */
+/* Acciones de tabla (Agregar / Borrar / PDF) */
 
 .tabla-acciones {
   display: flex;
@@ -2381,8 +2394,19 @@
 }
 
 .tabla-acciones .btn {
-  padding: 0.55rem 1.1rem;
-  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 7rem;
+  padding: 0.6rem 1rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.admin-section-header .tabla-acciones {
+  margin-bottom: 0;
+  justify-content: flex-end;
 }
 
 .tabla-acciones-error {

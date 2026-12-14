@@ -292,19 +292,25 @@ export default function MovimientosView() {
             el historial del inventario.
           </p>
         </div>
-
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => {
-            setErrorApi('')
-            setMensajeExito('')
-            setMostrarFormulario(true)
-          }}
-          disabled={cargando || guardando}
-        >
-          + Registrar movimiento
-        </button>
+        <TablaAcciones
+          tablaRef={tablaRef}
+          nombre="Movimientos"
+          onBorrar={borrarTodosLosMovimientos}
+          accionPrincipal={
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setErrorApi('')
+                setMensajeExito('')
+                setMostrarFormulario(true)
+              }}
+              disabled={cargando || guardando}
+            >
+              + Registrar movimiento
+            </button>
+          }
+        />
       </div>
 
       {/* Mensajes */}
@@ -580,12 +586,6 @@ export default function MovimientosView() {
             {cargando ? 'Actualizando...' : 'Actualizar'}
           </button>
         </div>
-
-        <TablaAcciones
-          tablaRef={tablaRef}
-          nombre="Movimientos"
-          onBorrar={borrarTodosLosMovimientos}
-        />
 
         <DataTable
           columns={columnas}

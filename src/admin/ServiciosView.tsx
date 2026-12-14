@@ -338,14 +338,20 @@ export default function ServiciosView({
             Administra los servicios que se muestran en la vista de servicios.
           </p>
         </div>
-
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => setMostrarFormulario(!mostrarFormulario)}
-        >
-          {mostrarFormulario ? 'Cerrar formulario' : '+ Agregar servicio'}
-        </button>
+        <TablaAcciones
+          tablaRef={tablaRef}
+          nombre="Servicios"
+          onBorrar={borrarTodosLosServicios}
+          accionPrincipal={
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setMostrarFormulario(!mostrarFormulario)}
+            >
+              {mostrarFormulario ? 'Cerrar formulario' : '+ Agregar servicio'}
+            </button>
+          }
+        />
       </div>
 
       {/* FORMULARIO PARA AGREGAR */}
@@ -497,12 +503,6 @@ export default function ServiciosView({
       )}
 
       {/* LISTA DE SERVICIOS */}
-      <TablaAcciones
-        tablaRef={tablaRef}
-        nombre="Servicios"
-        onBorrar={borrarTodosLosServicios}
-      />
-
       <div className="orders-table-wrap">
         <table className="orders-table" ref={tablaRef}>
           <thead>

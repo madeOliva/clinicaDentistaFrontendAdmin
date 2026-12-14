@@ -350,14 +350,20 @@ export default function ComprasView() {
             Registra las compras de materiales e insumos de la clínica.
           </p>
         </div>
-
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={abrirFormularioNuevo}
-        >
-          + Registrar compra
-        </button>
+        <TablaAcciones
+          tablaRef={tablaRef}
+          nombre="Compras"
+          onBorrar={borrarTodasLasCompras}
+          accionPrincipal={
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={abrirFormularioNuevo}
+            >
+              + Registrar compra
+            </button>
+          }
+        />
       </div>
 
       {errorApi && !mostrarFormulario && (
@@ -581,12 +587,6 @@ export default function ComprasView() {
             {cargando ? 'Actualizando...' : 'Actualizar'}
           </button>
         </div>
-
-        <TablaAcciones
-          tablaRef={tablaRef}
-          nombre="Compras"
-          onBorrar={borrarTodasLasCompras}
-        />
 
         <DataTable
           columns={columnas}

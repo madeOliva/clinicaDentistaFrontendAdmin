@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import ConfirmarEliminacion from './ConfirmarEliminacion'
@@ -9,6 +9,7 @@ interface TablaAccionesProps {
   nombre: string
   onBorrar?: () => Promise<void>
   permitirBorrar?: boolean
+  accionPrincipal?: ReactNode
 }
 
 interface EscritorArchivo {
@@ -100,6 +101,7 @@ export default function TablaAcciones({
   nombre,
   onBorrar,
   permitirBorrar = true,
+  accionPrincipal,
 }: TablaAccionesProps) {
   const [confirmando, setConfirmando] = useState(false)
   const [borrando, setBorrando] = useState(false)
@@ -216,6 +218,8 @@ export default function TablaAcciones({
   return (
     <>
       <div className="tabla-acciones">
+        {accionPrincipal}
+
         {permitirBorrar && onBorrar && (
           <button
             type="button"
@@ -232,7 +236,7 @@ export default function TablaAcciones({
 
         <button
           type="button"
-          className="btn btn-outline"
+          className="btn btn-secondary"
           onClick={() => void generarPdf()}
           disabled={generandoPdf}
         >

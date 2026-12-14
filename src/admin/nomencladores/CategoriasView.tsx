@@ -239,14 +239,20 @@ export default function CategoriasView() {
                         Administra las categorías del inventario.
                     </p>
                 </div>
-
-                <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={abrirFormularioAgregar}
-                >
-                    + Agregar categoría
-                </button>
+                <TablaAcciones
+                    tablaRef={tablaRef}
+                    nombre="Categorías"
+                    onBorrar={borrarTodasLasCategorias}
+                    accionPrincipal={
+                        <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={abrirFormularioAgregar}
+                        >
+                            + Agregar categoría
+                        </button>
+                    }
+                />
             </div>
             {error && (
                 <div className="producto-form-error">
@@ -259,12 +265,6 @@ export default function CategoriasView() {
                     {mensaje}
                 </div>
             )}
-
-            <TablaAcciones
-                tablaRef={tablaRef}
-                nombre="Categorías"
-                onBorrar={borrarTodasLasCategorias}
-            />
 
             <DataTable
                 columns={columnas}

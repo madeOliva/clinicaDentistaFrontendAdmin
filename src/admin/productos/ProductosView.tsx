@@ -348,15 +348,21 @@ export default function ProductosView() {
             Gestiona los productos y consulta el estado de las existencias.
           </p>
         </div>
-
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={abrirModalAgregar}
-          disabled={cargando || guardando}
-        >
-          + Agregar producto
-        </button>
+        <TablaAcciones
+          tablaRef={tablaRef}
+          nombre="Productos"
+          onBorrar={borrarTodosLosProductos}
+          accionPrincipal={
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={abrirModalAgregar}
+              disabled={cargando || guardando}
+            >
+              + Agregar producto
+            </button>
+          }
+        />
       </div>
 
       {/* Error de conexión */}
@@ -518,12 +524,6 @@ export default function ProductosView() {
             </p>
           </div>
         </div>
-
-        <TablaAcciones
-          tablaRef={tablaRef}
-          nombre="Productos"
-          onBorrar={borrarTodosLosProductos}
-        />
 
         <DataTable
           columns={columnas}

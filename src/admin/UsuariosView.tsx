@@ -211,9 +211,16 @@ export default function UsuariosView({
           <h2>Usuarios</h2>
           <p className="page-subtitle">Administra las cuentas de acceso al sistema.</p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={abrirNuevoUsuario}>
-          + Nuevo usuario
-        </button>
+        <TablaAcciones
+          tablaRef={tablaRef}
+          nombre="Usuarios"
+          onBorrar={borrarTodosLosUsuarios}
+          accionPrincipal={
+            <button type="button" className="btn btn-primary" onClick={abrirNuevoUsuario}>
+              + Nuevo usuario
+            </button>
+          }
+        />
       </div>
 
       {error && (
@@ -224,12 +231,6 @@ export default function UsuariosView({
           </button>
         </div>
       )}
-
-      <TablaAcciones
-        tablaRef={tablaRef}
-        nombre="Usuarios"
-        onBorrar={borrarTodosLosUsuarios}
-      />
 
       <div className="orders-table-wrap">
         <table className="orders-table" ref={tablaRef}>

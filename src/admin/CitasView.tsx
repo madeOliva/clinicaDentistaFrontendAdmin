@@ -503,13 +503,19 @@ export default function CitasView({
             Administra las citas agendadas en la clínica.
           </p>
         </div>
-
-        <button
-          className="btn btn-primary"
-          onClick={() => setMostrarFormCita(!mostrarFormCita)}
-        >
-          {mostrarFormCita ? 'Cerrar formulario' : '+ Agregar cita'}
-        </button>
+        <TablaAcciones
+          tablaRef={tablaRef}
+          nombre="Citas"
+          onBorrar={borrarTodasLasCitas}
+          accionPrincipal={
+            <button
+              className="btn btn-primary"
+              onClick={() => setMostrarFormCita(!mostrarFormCita)}
+            >
+              {mostrarFormCita ? 'Cerrar formulario' : '+ Agregar cita'}
+            </button>
+          }
+        />
       </div>
 
       {/* Formulario para agregar cita */}
@@ -568,12 +574,6 @@ export default function CitasView({
       )}
 
       {/* Tabla de citas */}
-      <TablaAcciones
-        tablaRef={tablaRef}
-        nombre="Citas"
-        onBorrar={borrarTodasLasCitas}
-      />
-
       <div className="orders-table-wrap">
         <table className="orders-table" ref={tablaRef}>
           <thead>

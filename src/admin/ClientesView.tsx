@@ -185,12 +185,19 @@ export default function ClientesView({
           <h2>Clientes</h2>
           <p className="page-subtitle">Administra los clientes registrados en la clínica.</p>
         </div>
-        <button
-          className="btn btn-primary"
-          onClick={() => setMostrarFormCliente(!mostrarFormCliente)}
-        >
-          {mostrarFormCliente ? 'Cerrar formulario' : '+ Agregar cliente'}
-        </button>
+        <TablaAcciones
+          tablaRef={tablaRef}
+          nombre="Clientes"
+          onBorrar={borrarTodosLosClientes}
+          accionPrincipal={
+            <button
+              className="btn btn-primary"
+              onClick={() => setMostrarFormCliente(!mostrarFormCliente)}
+            >
+              {mostrarFormCliente ? 'Cerrar formulario' : '+ Agregar cliente'}
+            </button>
+          }
+        />
       </div>
 
       {mostrarFormCliente && (
@@ -319,12 +326,6 @@ export default function ClientesView({
           </div>
         </div>
       )}
-
-      <TablaAcciones
-        tablaRef={tablaRef}
-        nombre="Clientes"
-        onBorrar={borrarTodosLosClientes}
-      />
 
       <div className="orders-table-wrap">
         <table className="orders-table" ref={tablaRef}>
