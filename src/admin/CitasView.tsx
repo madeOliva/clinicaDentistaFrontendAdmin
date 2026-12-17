@@ -16,6 +16,7 @@ import { citaVacio, formatearFecha } from './admin'
 import { useContacto } from '../contactConfig'
 import ConfirmarEliminacion from '../components/ConfirmarEliminacion'
 import TablaAcciones from '../components/TablaAcciones'
+import { borrarEnLote, crearErrorBorradoLote } from './borrarEnLote'
 
 const CITA_POR_PAGINA = 8
 
@@ -209,8 +210,15 @@ export default function CitasView({
   const tablaRef = useRef<HTMLTableElement>(null)
 
   async function borrarTodasLasCitas() {
-    await Promise.all(citas.map((cita) => deleteCita(cita._id)))
+    const resultado = await borrarEnLote(
+      citas,
+      (cita) => cita._id,
+      deleteCita,
+      (cita) => cita.fecha,
+    )
     onRevision()
+    const error = crearErrorBorradoLote(resultado, 'citas')
+    if (error) throw error
   }
 
   // Realizar una cita y descontar los materiales

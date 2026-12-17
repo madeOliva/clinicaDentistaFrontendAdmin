@@ -6,6 +6,7 @@ import { type MovimientoBackend, type TipoMovimiento, getProductos, getMovimient
 import DataTable, { type DataTableColumn } from '../productos/DataTable'
 import type { Producto } from '../productos/productos.types'
 import TablaAcciones from '../../components/TablaAcciones'
+import { borrarEnLote, crearErrorBorradoLote } from '../borrarEnLote'
 
 
 export default function MovimientosView() {
@@ -33,10 +34,16 @@ export default function MovimientosView() {
   const tablaRef = useRef<HTMLTableElement>(null)
 
   async function borrarTodosLosMovimientos() {
-    await Promise.all(
-      movimientos.map((movimiento) => deleteMovimiento(movimiento._id)),
+    const resultado = await borrarEnLote(
+      movimientos,
+      (movimiento) => movimiento._id,
+      deleteMovimiento,
+      (movimiento) =>
+        `${movimiento.producto?.nombre ?? 'Producto'} (${movimiento.fechaMovimiento})`,
     )
     await cargarDatos()
+    const error = crearErrorBorradoLote(resultado, 'movimientos')
+    if (error) throw error
   }
 
   // Cargar productos y movimientos desde el backend.

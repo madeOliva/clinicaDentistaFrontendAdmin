@@ -12,6 +12,7 @@ import { deleteUsuario } from '../api'
 import ConfirmarEliminacion from '../components/ConfirmarEliminacion'
 import CampoPassword from '../components/CampoPassword'
 import TablaAcciones from '../components/TablaAcciones'
+import { borrarEnLote, crearErrorBorradoLote } from './borrarEnLote'
 
 interface UsuariosViewProps {
   usuarios: UsuarioBackend[]
@@ -84,12 +85,25 @@ export default function UsuariosView({
   }, [onCargarUsuarios])
 
   async function borrarTodosLosUsuarios() {
-    const ids = usuarios
-      .map((usuario) => usuario._id)
-      .filter((id) => id !== usuarioActualId)
+    const usuariosAEliminar = usuarios.filter(
+      (usuario) => usuario._id !== usuarioActualId,
+    )
 
-    await Promise.all(ids.map((id) => deleteUsuario(id)))
+    if (usuariosAEliminar.length === 0) {
+      throw new Error(
+        'No hay otros usuarios que se puedan eliminar. Tu cuenta de administrador no se elimina desde el panel.',
+      )
+    }
+
+    const resultado = await borrarEnLote(
+      usuariosAEliminar,
+      (usuario) => usuario._id,
+      deleteUsuario,
+      (usuario) => usuario.nombre,
+    )
     await onCargarUsuarios()
+    const error = crearErrorBorradoLote(resultado, 'usuarios')
+    if (error) throw error
   }
 
   function limpiarFormulario() {

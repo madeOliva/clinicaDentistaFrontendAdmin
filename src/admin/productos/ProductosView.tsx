@@ -4,16 +4,19 @@ import type { Producto, EstadoStock } from './productos.types'
 import {
   getProductos,
   getCategorias,
+  getMonedas,
   createProducto,
   updateProducto,
   deleteProducto,
+  notificarComprasCambiaron,
 } from '../../api'
 
-import type { CategoriaBackend } from '../../api'
+import type { CategoriaBackend, MonedaBackend } from '../../api'
 
 import ProductoFormModal from './ProductoFormModal'
 import ConfirmacionEliminarModal from './ConfirmacionEliminarModal'
 import TablaAcciones from '../../components/TablaAcciones'
+import { borrarEnLote, crearErrorBorradoLote } from '../borrarEnLote'
 
 import DataTable, {
   type DataTableColumn,
@@ -23,6 +26,7 @@ export default function ProductosView() {
   const [productos, setProductos] = useState<Producto[]>([])
   const [categoriasBackend, setCategoriasBackend] =
     useState<CategoriaBackend[]>([])
+  const [monedas, setMonedas] = useState<MonedaBackend[]>([])
 
   const [cargando, setCargando] = useState(true)
   const [errorApi, setErrorApi] = useState('')
@@ -78,16 +82,33 @@ export default function ProductosView() {
     }
   }
 
+  // Cargar monedas disponibles para la compra inicial del producto.
+  const cargarMonedas = async () => {
+    try {
+      const datos = await getMonedas()
+      setMonedas(datos)
+    } catch (error) {
+      console.error('Error al cargar monedas:', error)
+      setMonedas([])
+    }
+  }
+
   useEffect(() => {
     void cargarProductos()
     void cargarCategorias()
+    void cargarMonedas()
   }, [])
 
   async function borrarTodosLosProductos() {
-    await Promise.all(
-      productos.map((producto) => deleteProducto(producto.id)),
+    const resultado = await borrarEnLote(
+      productos,
+      (producto) => producto.id,
+      deleteProducto,
+      (producto) => producto.nombre,
     )
     await cargarProductos()
+    const error = crearErrorBorradoLote(resultado, 'productos')
+    if (error) throw error
   }
 
   // Categorías del filtro: únicamente las categorías activas.
@@ -253,7 +274,7 @@ export default function ProductosView() {
 
   // Crear o actualizar producto en el backend.
   const guardarProducto = async (
-    datos: Omit<Producto, 'id'>,
+    datos: Omit<Producto, 'id'> & { monedaId?: string },
   ): Promise<void> => {
     try {
       setGuardando(true)
@@ -289,6 +310,11 @@ export default function ProductosView() {
           ...actuales,
           nuevoProducto,
         ])
+
+        // Si se indicó stock inicial, el backend registró una compra.
+        if (datos.stock > 0) {
+          notificarComprasCambiaron()
+        }
       }
 
       cerrarModal()
@@ -548,6 +574,7 @@ export default function ProductosView() {
           producto={productoEditando}
           productos={productos}
           categorias={categoriasBackend}
+          monedas={monedas}
           onGuardar={guardarProducto}
           onCerrar={cerrarModal}
         />

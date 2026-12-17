@@ -579,7 +579,7 @@ export async function getProductos(): Promise<Producto[]> {
 }
 
 export async function createProducto(
-  datos: Omit<Producto, 'id'>,
+  datos: Omit<Producto, 'id'> & { monedaId?: string },
 ): Promise<Producto> {
   const { data } = await api.post<ProductoBackend>(
     '/productos',

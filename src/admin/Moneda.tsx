@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { MonedaBackend } from '../api'
+import { deleteMoneda } from '../api'
 import TablaAcciones from '../components/TablaAcciones'
+import { borrarEnLote, crearErrorBorradoLote } from './borrarEnLote'
 
 export default function Nomenclador({
   monedas,
@@ -102,8 +104,15 @@ export default function Nomenclador({
   }
 
   async function borrarTodasLasMonedas() {
-    await Promise.all(monedas.map((m) => onEliminarMoneda(m._id)))
+    const resultado = await borrarEnLote(
+      monedas,
+      (moneda) => moneda._id,
+      deleteMoneda,
+      (moneda) => moneda.tipoMoneda,
+    )
     onRevision()
+    const error = crearErrorBorradoLote(resultado, 'monedas')
+    if (error) throw error
   }
 
   return (

@@ -15,6 +15,7 @@ import {
 import { clienteVacio } from './admin'
 import ConfirmarEliminacion from '../components/ConfirmarEliminacion'
 import TablaAcciones from '../components/TablaAcciones'
+import { borrarEnLote, crearErrorBorradoLote } from './borrarEnLote'
 
 const CLIENTE_POR_PAGINA = 8
 
@@ -47,8 +48,15 @@ export default function ClientesView({
   const tablaRef = useRef<HTMLTableElement>(null)
 
   async function borrarTodosLosClientes() {
-    await Promise.all(clientes.map((cliente) => deleteCliente(cliente._id)))
+    const resultado = await borrarEnLote(
+      clientes,
+      (cliente) => cliente._id,
+      deleteCliente,
+      (cliente) => `${cliente.nombre} ${cliente.apellidos}`,
+    )
     onRevision()
+    const error = crearErrorBorradoLote(resultado, 'clientes')
+    if (error) throw error
   }
 
   function validarFormCliente(): Record<string, string> {

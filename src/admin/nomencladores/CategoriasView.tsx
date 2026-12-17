@@ -16,6 +16,7 @@ import type {
 import type { DataTableColumn } from '../productos/DataTable'
 import DataTable from '../productos/DataTable'
 import TablaAcciones from '../../components/TablaAcciones'
+import { borrarEnLote, crearErrorBorradoLote } from '../borrarEnLote'
 
 interface FormularioCategoria {
     nombre: string
@@ -49,10 +50,15 @@ export default function CategoriasView() {
     }, [])
 
     async function borrarTodasLasCategorias() {
-        await Promise.all(
-            categorias.map((categoria) => deleteCategoria(categoria._id)),
+        const resultado = await borrarEnLote(
+            categorias,
+            (categoria) => categoria._id,
+            deleteCategoria,
+            (categoria) => categoria.nombre,
         )
         await cargarCategorias()
+        const error = crearErrorBorradoLote(resultado, 'categorías')
+        if (error) throw error
     }
 
     async function cargarCategorias() {

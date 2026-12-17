@@ -3,6 +3,7 @@ import type { ReactNode, RefObject } from 'react'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import ConfirmarEliminacion from './ConfirmarEliminacion'
+import { mensajeErrorApi } from '../admin/borrarEnLote'
 
 interface TablaAccionesProps {
   tablaRef: RefObject<HTMLTableElement | null>
@@ -121,12 +122,10 @@ export default function TablaAcciones({
       await onBorrar()
       setConfirmando(false)
     } catch (err) {
-      const mensaje =
-        err instanceof Error && err.message
-          ? err.message
-          : 'No se pudieron borrar los datos.'
-
-      setError(mensaje)
+      // Se cierra el modal para que el usuario vea el resultado y el motivo
+      // por el que algunos registros no se pudieron eliminar.
+      setConfirmando(false)
+      setError(mensajeErrorApi(err, 'No se pudieron borrar los datos.'))
     } finally {
       setBorrando(false)
     }

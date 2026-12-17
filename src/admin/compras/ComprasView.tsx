@@ -20,6 +20,7 @@ import DataTable, { type DataTableColumn } from '../productos/DataTable'
 import type { Producto } from '../productos/productos.types'
 import ConfirmarEliminacion from '../../components/ConfirmarEliminacion'
 import TablaAcciones from '../../components/TablaAcciones'
+import { borrarEnLote, crearErrorBorradoLote } from '../borrarEnLote'
 
 export default function ComprasView() {
   const [compras, setCompras] = useState<CompraBackend[]>([])
@@ -52,8 +53,20 @@ export default function ComprasView() {
   const tablaRef = useRef<HTMLTableElement>(null)
 
   async function borrarTodasLasCompras() {
-    await Promise.all(compras.map((compra) => deleteCompra(compra._id)))
+    const resultado = await borrarEnLote(
+      compras,
+      (compra) => compra._id,
+      deleteCompra,
+      (compra) => compra.producto?.nombre ?? compra._id,
+    )
+
+    if (resultado.eliminados > 0) {
+      notificarComprasCambiaron()
+    }
+
     await cargarDatos()
+    const error = crearErrorBorradoLote(resultado, 'compras')
+    if (error) throw error
   }
 
   // Cargar compras, productos y monedas.

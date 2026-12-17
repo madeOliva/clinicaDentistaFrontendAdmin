@@ -1,14 +1,17 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Producto } from './productos.types'
-import type { CategoriaBackend } from '../../api'
+import type { CategoriaBackend, MonedaBackend } from '../../api'
 
 interface ProductoFormModalProps {
   producto?: Producto | null
   productos: Producto[]
   categorias: CategoriaBackend[]
-  onGuardar: (producto: Omit<Producto, 'id'>) => Promise<void>
+  monedas: MonedaBackend[]
+  onGuardar: (
+    producto: Omit<Producto, 'id'> & { monedaId?: string },
+  ) => Promise<void>
   onCerrar: () => void
 }
 
@@ -23,32 +26,35 @@ interface ProductoForm {
   stock: string
   stockMinimo: string
   activo: boolean
-}
-
-const formInicial: ProductoForm = {
-  codigo: '',
-  nombre: '',
-  descripcion: '',
-  categoria: '',
-  unidadMedida: 'Unidad',
-  precioCompra: '',
-  precioVenta: '',
-  stock: '0',
-  stockMinimo: '0',
-  activo: true,
+  monedaId: string
 }
 
 export default function ProductoFormModal({
   producto,
   productos,
   categorias,
+  monedas,
   onGuardar,
   onCerrar,
 }: ProductoFormModalProps) {
   const editando = Boolean(producto)
 
   const [form, setForm] = useState<ProductoForm>(() => {
-    if (!producto) return formInicial
+    if (!producto) {
+      return {
+        codigo: '',
+        nombre: '',
+        descripcion: '',
+        categoria: '',
+        unidadMedida: 'Unidad',
+        precioCompra: '',
+        precioVenta: '',
+        stock: '0',
+        stockMinimo: '0',
+        activo: true,
+        monedaId: monedas[0]?._id ?? '',
+      }
+    }
 
     return {
       codigo: producto.codigo,
@@ -61,10 +67,29 @@ export default function ProductoFormModal({
       stock: String(producto.stock),
       stockMinimo: String(producto.stockMinimo),
       activo: producto.activo,
+      monedaId: '',
     }
   })
 
   const [error, setError] = useState('')
+
+  // Seleccionar automáticamente la primera moneda disponible si las
+  // monedas terminan de cargarse con el modal abierto.
+  useEffect(() => {
+    if (editando || form.monedaId || monedas.length === 0) return
+
+    setForm((actual) => ({
+      ...actual,
+      monedaId: monedas[0]._id,
+    }))
+  }, [editando, form.monedaId, monedas])
+
+  const stockInicialNumero = Number(form.stock)
+  const requiereCompra =
+    !editando &&
+    form.stock.trim() !== '' &&
+    Number.isInteger(stockInicialNumero) &&
+    stockInicialNumero > 0
 
   const actualizarCampo = (
     campo: keyof ProductoForm,
@@ -144,6 +169,20 @@ export default function ProductoFormModal({
       stock = producto.stock
     }
 
+    if (requiereCompra) {
+      if (monedas.length === 0) {
+        setError(
+          'No hay monedas registradas. Crea una moneda antes de agregar stock inicial.',
+        )
+        return
+      }
+
+      if (!form.monedaId) {
+        setError('Selecciona la moneda de compra para el stock inicial.')
+        return
+      }
+    }
+
     try {
       await onGuardar({
         codigo,
@@ -156,6 +195,7 @@ export default function ProductoFormModal({
         stock,
         stockMinimo,
         activo: form.activo,
+        ...(requiereCompra ? { monedaId: form.monedaId } : {}),
       })
     } catch (error) {
       const mensaje = (
@@ -321,7 +361,9 @@ export default function ProductoFormModal({
 
             {!editando ? (
               <div className="campo">
-                <label htmlFor="producto-stock-inicial">Stock inicial *</label>
+                <label htmlFor="producto-stock-inicial">
+                  Cantidad inicial (stock) *
+                </label>
                 <input
                   id="producto-stock-inicial"
                   type="number"
@@ -331,6 +373,10 @@ export default function ProductoFormModal({
                   onChange={(e) => actualizarCampo('stock', e.target.value)}
                   required
                 />
+                <small>
+                  Si indicas una cantidad mayor que 0, se registrará como una
+                  compra por el precio de compra.
+                </small>
               </div>
             ) : (
               <div className="campo">
@@ -347,6 +393,33 @@ export default function ProductoFormModal({
               </div>
             )}
           </div>
+
+          {requiereCompra && (
+            <div className="campo">
+              <label htmlFor="producto-moneda-compra">
+                Moneda de compra *
+              </label>
+              <select
+                id="producto-moneda-compra"
+                value={form.monedaId}
+                onChange={(e) => actualizarCampo('monedaId', e.target.value)}
+                required
+              >
+                <option value="">Selecciona una moneda</option>
+                {monedas.map((moneda) => (
+                  <option key={moneda._id} value={moneda._id}>
+                    {moneda.tipoMoneda}
+                  </option>
+                ))}
+              </select>
+              {monedas.length === 0 && (
+                <small>
+                  No hay monedas registradas. Crea una moneda para poder
+                  registrar la compra inicial.
+                </small>
+              )}
+            </div>
+          )}
 
           <div className="campo">
             <label htmlFor="producto-descripcion">Descripción</label>

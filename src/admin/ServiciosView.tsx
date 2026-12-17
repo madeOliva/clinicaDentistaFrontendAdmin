@@ -11,6 +11,7 @@ import type { Producto } from './productos/productos.types'
 import { formVacio } from './admin'
 import ConfirmarEliminacion from '../components/ConfirmarEliminacion'
 import TablaAcciones from '../components/TablaAcciones'
+import { borrarEnLote, crearErrorBorradoLote } from './borrarEnLote'
 
 type FormularioServicio = typeof formVacio & {
   materiales: MaterialServicio[]
@@ -55,8 +56,15 @@ export default function ServiciosView({
   const tablaRef = useRef<HTMLTableElement>(null)
 
   async function borrarTodosLosServicios() {
-    await Promise.all(servicios.map((servicio) => deleteServicio(servicio.id)))
+    const resultado = await borrarEnLote(
+      servicios,
+      (servicio) => servicio.id,
+      deleteServicio,
+      (servicio) => servicio.nombre,
+    )
     onRevision()
+    const error = crearErrorBorradoLote(resultado, 'servicios')
+    if (error) throw error
   }
 
   const [form, setForm] = useState<FormularioServicio>(formularioInicial)
