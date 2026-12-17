@@ -6,6 +6,7 @@ import {
   getMonedas,
   getClientes,
   getCitas,
+  getCompras,
   getDiasInhabilitados,
   createServicio,
   updateServicio,
@@ -39,6 +40,7 @@ import type {
   CitaActualizacion,
   ClienteBackend,
   ClienteNuevo,
+  CompraBackend,
   DiaInhabilitadoBackend,
   MonedaBackend,
   ServicioBackend,
@@ -86,6 +88,7 @@ export function useAdminDatos() {
   const [monedas, setMonedas] = useState<MonedaBackend[]>([])
   const [clientes, setClientes] = useState<ClienteBackend[]>([])
   const [citas, setCitas] = useState<CitaBackend[]>([])
+  const [compras, setCompras] = useState<CompraBackend[]>([])
   const [diasInhabilitados, setDiasInhabilitados] = useState<DiaInhabilitadoBackend[]>([])
 
   const [usuarios, setUsuarios] = useState<UsuarioBackend[]>([])
@@ -194,12 +197,13 @@ export function useAdminDatos() {
 
     async function cargarDatos() {
       try {
-        const [serviciosRes, monedasRes, clientesRes, citasRes, diasRes] =
+        const [serviciosRes, monedasRes, clientesRes, citasRes, comprasRes, diasRes] =
           await Promise.allSettled([
             getServicios(),
             getMonedas(),
             getClientes(),
             getCitas(),
+            getCompras(),
             getDiasInhabilitados(),
           ])
 
@@ -212,9 +216,11 @@ export function useAdminDatos() {
         const clientesData =
           clientesRes.status === 'fulfilled' ? clientesRes.value : null
         const citasData = citasRes.status === 'fulfilled' ? citasRes.value : null
+        const comprasData =
+          comprasRes.status === 'fulfilled' ? comprasRes.value : null
         const diasData = diasRes.status === 'fulfilled' ? diasRes.value : null
 
-        const todasFallaron = [serviciosRes, monedasRes, clientesRes, citasRes, diasRes]
+        const todasFallaron = [serviciosRes, monedasRes, clientesRes, citasRes, comprasRes, diasRes]
           .every((r) => r.status === 'rejected')
 
         if (todasFallaron) {
@@ -267,6 +273,7 @@ export function useAdminDatos() {
 
         if (clientesData) setClientes(clientesData)
         if (citasData) setCitas(citasData)
+        if (comprasData) setCompras(comprasData)
         if (diasData) setDiasInhabilitados(diasData)
 
         setDatosCargados(true)
@@ -335,6 +342,7 @@ export function useAdminDatos() {
     setMonedas([])
     setClientes([])
     setCitas([])
+    setCompras([])
     setDiasInhabilitados([])
     setUsuarios([])
     setDatosCargados(false)
@@ -585,6 +593,7 @@ export function useAdminDatos() {
     monedas,
     clientes,
     citas,
+    compras,
     diasInhabilitados,
     fechasInhabilitadas,
 

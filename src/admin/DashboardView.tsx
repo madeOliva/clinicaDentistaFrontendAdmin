@@ -2,6 +2,7 @@ import { useState } from 'react'
 import CalendarioCitas from '../components/CalendarioCitas'
 import type { CitaBackend, ClienteBackend, ServicioBackend } from '../api'
 import type { Servicio } from '../types'
+import type { Seccion } from './admin'
 import { Icono } from './iconos'
 
 function hoyClaveLocal(): string {
@@ -88,6 +89,7 @@ export default function DashboardView({
   serviciosBackend,
   clientes,
   citas,
+  totalCompras,
   totalNomencladores,
   fechasInhabilitadas,
   cargando,
@@ -95,12 +97,14 @@ export default function DashboardView({
   error,
   onReintentar,
   onSeleccionarDia,
+  onNavegar,
   nombreUsuario,
 }: {
   servicios: Servicio[]
   serviciosBackend: ServicioBackend[]
   clientes: ClienteBackend[]
   citas: CitaBackend[]
+  totalCompras: number
   totalNomencladores: number
   fechasInhabilitadas: Set<string>
   cargando: boolean
@@ -108,6 +112,7 @@ export default function DashboardView({
   error: string
   onReintentar: () => void
   onSeleccionarDia: (fecha: string) => void
+  onNavegar: (seccion: Seccion) => void
   nombreUsuario?: string
 }) {
   const fechasConCita = new Set(citas.map((c) => c.fecha.slice(0, 10)))
@@ -159,26 +164,56 @@ export default function DashboardView({
       {datosCargados && (
         <>
           <div className="resumen-tarjetas">
-            <div className="resumen-card resumen-card-azul">
+            <button
+              type="button"
+              className="resumen-card resumen-card-azul resumen-card-link"
+              onClick={() => onNavegar('servicios')}
+              title="Ir a Servicios"
+            >
               <FlechaCorner />
               <span className="resumen-label">Servicios</span>
               <span className="resumen-valor">{totalServicios ?? '—'}</span>
-            </div>
-            <div className="resumen-card">
+            </button>
+            <button
+              type="button"
+              className="resumen-card resumen-card-link"
+              onClick={() => onNavegar('clientes')}
+              title="Ir a Clientes"
+            >
               <FlechaCorner />
               <span className="resumen-label">Clientes</span>
               <span className="resumen-valor">{totalClientes ?? '—'}</span>
-            </div>
-            <div className="resumen-card">
+            </button>
+            <button
+              type="button"
+              className="resumen-card resumen-card-link"
+              onClick={() => onNavegar('citas')}
+              title="Ir a Citas"
+            >
               <FlechaCorner />
               <span className="resumen-label">Citas</span>
               <span className="resumen-valor">{totalCitasHoy ?? 0}</span>
-            </div>
-            <div className="resumen-card">
+            </button>
+            <button
+              type="button"
+              className="resumen-card resumen-card-link"
+              onClick={() => onNavegar('compras')}
+              title="Ir a Compras"
+            >
+              <FlechaCorner />
+              <span className="resumen-label">Compras</span>
+              <span className="resumen-valor">{totalCompras ?? 0}</span>
+            </button>
+            <button
+              type="button"
+              className="resumen-card resumen-card-link"
+              onClick={() => onNavegar('monedas')}
+              title="Ir a Monedas"
+            >
               <FlechaCorner />
               <span className="resumen-label">Nomencladores</span>
               <span className="resumen-valor">{totalNomencladores ?? 0}</span>
-            </div>
+            </button>
           </div>
 
           <div className="dashboard-grid">

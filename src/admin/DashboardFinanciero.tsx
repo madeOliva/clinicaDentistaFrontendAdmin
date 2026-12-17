@@ -12,6 +12,7 @@ import {
 } from '../api'
 import './DashboardFinanciero.css'
 import TablaAcciones from '../components/TablaAcciones'
+import type { Seccion } from './admin'
 
 function hoyClaveLocal(): string {
   const ahora = new Date()
@@ -165,7 +166,11 @@ interface MovimientoFinanciero {
   importe: number
 }
 
-export default function DashboardFinanciero() {
+export default function DashboardFinanciero({
+  onNavegar,
+}: {
+  onNavegar: (seccion: Seccion) => void
+}) {
   const [citas, setCitas] = useState<CitaBackend[]>([])
   const [compras, setCompras] = useState<CompraBackend[]>([])
   const [monedas, setMonedas] = useState<MonedaBackend[]>([])
@@ -749,23 +754,38 @@ export default function DashboardFinanciero() {
       {!error && !rangoInvalido && (
         <>
           <section className="finanzas-indicadores">
-            <article className="finanzas-indicador">
+            <button
+              type="button"
+              className="finanzas-indicador finanzas-indicador-link"
+              onClick={() => onNavegar('citas')}
+              title="Ir a Citas"
+            >
               <span>Ingresos registrados</span>
               <strong>{totalIngresos}</strong>
               <small>Pagos de citas (operaciones)</small>
-            </article>
+            </button>
 
-            <article className="finanzas-indicador">
+            <button
+              type="button"
+              className="finanzas-indicador finanzas-indicador-link"
+              onClick={() => onNavegar('compras')}
+              title="Ir a Compras"
+            >
               <span>Gastos registrados</span>
               <strong>{totalGastos}</strong>
               <small>Compras de productos (operaciones)</small>
-            </article>
+            </button>
 
-            <article className="finanzas-indicador">
+            <button
+              type="button"
+              className="finanzas-indicador finanzas-indicador-link"
+              onClick={() => onNavegar('monedas')}
+              title="Ir a Monedas"
+            >
               <span>Monedas utilizadas</span>
               <strong>{resumenPorMoneda.length}</strong>
               <small>Sin conversiones entre monedas</small>
-            </article>
+            </button>
           </section>
 
           {/* COMPARACIÓN MENSUAL */}

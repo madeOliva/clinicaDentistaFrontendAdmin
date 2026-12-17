@@ -1131,6 +1131,34 @@
   position: relative;
 }
 
+.resumen-card-link {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.resumen-card-link:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-azul);
+  box-shadow: 0 6px 18px rgba(59, 130, 246, 0.16);
+}
+
+.resumen-card-link:focus-visible {
+  outline: 2px solid var(--color-azul);
+  outline-offset: 2px;
+}
+
+.resumen-card-azul.resumen-card-link:hover {
+  border-color: #1d4ed8;
+  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.32);
+}
+
 .resumen-card-pequena {
   padding: 1.2rem 1.5rem;
   border-radius: 12px;

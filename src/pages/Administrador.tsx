@@ -13,6 +13,7 @@ import ServiciosView from '../admin/ServiciosView'
 import ProductosView from '../admin/productos/ProductosView'
 import { useAdminDatos } from '../admin/useAdminDatos'
 import { NOMENCLADORES, formatearFecha } from '../admin/admin'
+import type { Seccion } from '../admin/admin'
 import { useContacto } from '../contactConfig'
 import CategoriasView from '../admin/nomencladores/CategoriasView'
 import MovimientosView from '../admin/movimientos/MovimientosView'
@@ -52,6 +53,19 @@ export default function Administrador({
     admin.setModalConfig({ tipo, titulo, mensaje })
   }
 
+  function navegarASeccion(seccion: Seccion) {
+    const esAdmin = admin.usuario?.role === 'admin'
+
+    if (
+      esAdmin ||
+      seccion === 'notificaciones' ||
+      (seccion !== 'usuarios' &&
+        admin.usuario?.permisos?.includes(seccion as never))
+    ) {
+      admin.setSeccion(seccion)
+    }
+  }
+
   return (
     <section className="page administrador">
       <div
@@ -88,6 +102,7 @@ export default function Administrador({
                 serviciosBackend={admin.serviciosBackend}
                 clientes={admin.clientes}
                 citas={admin.citas}
+                totalCompras={admin.compras.length}
                 totalNomencladores={NOMENCLADORES.length}
                 fechasInhabilitadas={admin.fechasInhabilitadas}
                 cargando={admin.cargandoDashboard}
@@ -95,12 +110,13 @@ export default function Administrador({
                 error={admin.errorDashboard}
                 onReintentar={admin.revisar}
                 onSeleccionarDia={admin.abrirModalDia}
+                onNavegar={navegarASeccion}
                 nombreUsuario={admin.usuario?.nombre}
               />
             )}
 
             {admin.seccion === 'finanzas' && (
-              <DashboardFinanciero />
+              <DashboardFinanciero onNavegar={navegarASeccion} />
             )}
 
             {admin.seccion === 'servicios' && (
