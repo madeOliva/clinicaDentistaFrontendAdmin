@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { useContacto } from '../contactConfig'
+import iconoLogin from '../pictures/iconob.png'
 import type { UsuarioSesion } from '../api'
 import { Icono } from './iconos'
 import './AdminNavbar.css'
@@ -45,6 +46,7 @@ export default function AdminNavbar({
   return (
     <header className="admin-topbar">
       <div className="admin-topbar-marca">
+        <img className="admin-topbar-logo" src={iconoLogin} alt="" />
         <span className="admin-topbar-clinica">
           {contacto.name}
         </span>
