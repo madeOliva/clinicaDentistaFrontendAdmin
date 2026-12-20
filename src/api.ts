@@ -836,3 +836,31 @@ export async function updateCompra(
 export async function deleteCompra(id: string): Promise<void> {
   await api.delete(`/compras/${id}`)
 }
+
+// ==========================================
+// RESUMEN FINANCIERO
+// ==========================================
+
+export interface MovimientoFinancieroBackend {
+  _id: string
+  tipo: 'Ingreso' | 'Gasto'
+  fecha: string
+  descripcion: string
+  moneda: string
+  importe: number
+  origen: 'cita' | 'compra'
+  origenId: string
+  origenEliminado?: boolean
+}
+
+// Libro financiero persistente: no depende de que las citas o compras
+// sigan existiendo, por lo que el historial no se pierde al borrarlas.
+export async function getMovimientosFinancieros(): Promise<
+  MovimientoFinancieroBackend[]
+> {
+  const { data } = await api.get<MovimientoFinancieroBackend[]>(
+    '/finanzas',
+    { params: { _t: Date.now() } },
+  )
+  return data
+}

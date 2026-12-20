@@ -3,12 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   COMPRAS_ACTUALIZADAS_KEY,
   COMPRAS_CAMBIARON_EVENTO,
-  getCitas,
-  getCompras,
-  getMonedas,
-  type CitaBackend,
-  type CompraBackend,
-  type MonedaBackend,
+  getMovimientosFinancieros,
+  type MovimientoFinancieroBackend,
 } from '../api'
 import './DashboardFinanciero.css'
 import TablaAcciones from '../components/TablaAcciones'
@@ -171,9 +167,9 @@ export default function DashboardFinanciero({
 }: {
   onNavegar: (seccion: Seccion) => void
 }) {
-  const [citas, setCitas] = useState<CitaBackend[]>([])
-  const [compras, setCompras] = useState<CompraBackend[]>([])
-  const [monedas, setMonedas] = useState<MonedaBackend[]>([])
+  const [registros, setRegistros] = useState<
+    MovimientoFinancieroBackend[]
+  >([])
   const tablaRef = useRef<HTMLTableElement>(null)
 
   const [desde, setDesde] = useState(primerDiaMes)
@@ -196,18 +192,11 @@ export default function DashboardFinanciero({
       try {
         setError('')
 
-        const [citasData, comprasData, monedasData] =
-          await Promise.all([
-            getCitas(),
-            getCompras(),
-            getMonedas(),
-          ])
+        const registrosData = await getMovimientosFinancieros()
 
         if (!activo) return
 
-        setCitas(citasData)
-        setCompras(comprasData)
-        setMonedas(monedasData)
+        setRegistros(registrosData)
       } catch (err: unknown) {
         if (!activo) return
 
@@ -305,14 +294,32 @@ export default function DashboardFinanciero({
     }
   }, [])
 
-  const codigoMonedaPorId = useMemo(() => {
-    return new Map(
-      monedas.map((moneda) => [
-        moneda._id,
-        moneda.tipoMoneda,
-      ]),
-    )
-  }, [monedas])
+  // MOVIMIENTOS REGISTRADOS EN EL LIBRO FINANCIERO.
+  // Se muestran tal como quedaron guardados, aunque la cita o la compra
+  // original se haya eliminado.
+  const todosMovimientos = useMemo<MovimientoFinanciero[]>(() => {
+    return registros
+      .map((registro) => {
+        const fecha =
+          typeof registro.fecha === 'string'
+            ? registro.fecha
+            : new Date(registro.fecha).toISOString()
+
+        return {
+          id: registro._id,
+          tipo: registro.tipo,
+          fecha,
+          descripcion: registro.descripcion,
+          moneda: registro.moneda?.trim() || 'SIN MONEDA',
+          importe: Number(registro.importe) || 0,
+        }
+      })
+      .sort(
+        (a, b) =>
+          new Date(b.fecha).getTime() -
+          new Date(a.fecha).getTime(),
+      )
+  }, [registros])
 
   // MOVIMIENTOS DEL PERÍODO SELECCIONADO
   const movimientos = useMemo<MovimientoFinanciero[]>(() => {
@@ -320,111 +327,21 @@ export default function DashboardFinanciero({
       return []
     }
 
-    const resultado: MovimientoFinanciero[] = []
-
-    // INGRESOS: solamente citas realizadas y pagadas.
-    for (const cita of citas) {
-      if (
-        cita.estadoAtencion !== 'realizada' ||
-        cita.estadoPago !== 'pagado'
-      ) {
-        continue
-      }
-
-      const fecha = cita.fechaRealizacion || cita.fecha
-
-      if (!fechaDentroDelPeriodo(fecha, desde, hasta)) {
-        continue
-      }
-
-      const moneda = cita.monedaCobro
-        ? codigoMonedaPorId.get(cita.monedaCobro) || 'SIN MONEDA'
-        : 'SIN MONEDA'
-
-      resultado.push({
-        id: `cita-${cita._id}`,
-        tipo: 'Ingreso',
-        fecha,
-        descripcion: `Pago de cita #${cita._id.slice(-6)}`,
-        moneda,
-        importe: Number(cita.precioCobrado) || 0,
-      })
-    }
-
-    // GASTOS: compras registradas.
-    for (const compra of compras) {
-      if (
-        !fechaDentroDelPeriodo(
-          compra.fechaCompra,
-          desde,
-          hasta,
-        )
-      ) {
-        continue
-      }
-
-      const moneda =
-        compra.monedaCodigo ||
-        compra.moneda?.tipoMoneda ||
-        'SIN MONEDA'
-
-      resultado.push({
-        id: `compra-${compra._id}`,
-        tipo: 'Gasto',
-        fecha: compra.fechaCompra,
-        descripcion: `Compra: ${compra.producto?.nombre || 'Producto'
-          }`,
-        moneda,
-        importe: Number(compra.total) || 0,
-      })
-    }
-
-    return resultado.sort(
-      (a, b) =>
-        new Date(b.fecha).getTime() -
-        new Date(a.fecha).getTime(),
+    return todosMovimientos.filter((movimiento) =>
+      fechaDentroDelPeriodo(movimiento.fecha, desde, hasta),
     )
-  }, [citas, compras, desde, hasta, codigoMonedaPorId])
+  }, [todosMovimientos, desde, hasta])
 
   // MONEDAS DISPONIBLES.
-  // Se consideran todas las operaciones, no solamente las del
-  // rango de fechas del historial, para que la comparación mensual
-  // también pueda filtrarse por moneda.
   const monedasDisponibles = useMemo(() => {
     const conjunto = new Set<string>()
 
-    monedas.forEach((moneda) => {
-      if (moneda.tipoMoneda) {
-        conjunto.add(moneda.tipoMoneda)
-      }
+    todosMovimientos.forEach((movimiento) => {
+      conjunto.add(movimiento.moneda)
     })
 
-    citas.forEach((cita) => {
-      if (
-        cita.estadoAtencion === 'realizada' &&
-        cita.estadoPago === 'pagado'
-      ) {
-        const codigo = cita.monedaCobro
-          ? codigoMonedaPorId.get(cita.monedaCobro)
-          : undefined
-
-        conjunto.add(codigo || 'SIN MONEDA')
-      }
-    })
-
-    compras.forEach((compra) => {
-      const codigo =
-        compra.monedaCodigo ||
-        compra.moneda?.tipoMoneda ||
-        'SIN MONEDA'
-
-      conjunto.add(codigo)
-    })
-
-    return Array.from(conjunto).sort(
-      (a, b) => a.localeCompare(b),
-    )
-  }, [monedas, citas, compras, codigoMonedaPorId])
+    return Array.from(conjunto).sort((a, b) => a.localeCompare(b))
+  }, [todosMovimientos])
 
   // FILTRO DE MONEDA PARA EL HISTORIAL Y EL RESUMEN.
   const movimientosFiltrados = useMemo(() => {
@@ -496,69 +413,15 @@ export default function DashboardFinanciero({
       return resumen.get(moneda)!
     }
 
-    // COMPARAR INGRESOS.
-    for (const cita of citas) {
-      if (
-        cita.estadoAtencion !== 'realizada' ||
-        cita.estadoPago !== 'pagado'
-      ) {
-        continue
-      }
-
-      const fecha = cita.fechaRealizacion || cita.fecha
-
+    for (const movimiento of todosMovimientos) {
       const perteneceActual = fechaDentroDelPeriodo(
-        fecha,
+        movimiento.fecha,
         periodos.inicioActual,
         periodos.finActual,
       )
 
       const perteneceAnterior = fechaDentroDelPeriodo(
-        fecha,
-        periodos.inicioAnterior,
-        periodos.finAnterior,
-      )
-
-      // Evita crear tarjetas para monedas sin operaciones
-      // en ninguno de los dos períodos.
-      if (!perteneceActual && !perteneceAnterior) {
-        continue
-      }
-
-      const moneda = cita.monedaCobro
-        ? codigoMonedaPorId.get(cita.monedaCobro) ||
-        'SIN MONEDA'
-        : 'SIN MONEDA'
-
-      if (
-        monedaSeleccionada !== 'TODAS' &&
-        moneda !== monedaSeleccionada
-      ) {
-        continue
-      }
-
-      const importe = Number(cita.precioCobrado) || 0
-      const actual = obtenerResumen(moneda)
-
-      if (perteneceActual) {
-        actual.ingresosActuales += importe
-      }
-
-      if (perteneceAnterior) {
-        actual.ingresosAnteriores += importe
-      }
-    }
-
-    // COMPARAR GASTOS.
-    for (const compra of compras) {
-      const perteneceActual = fechaDentroDelPeriodo(
-        compra.fechaCompra,
-        periodos.inicioActual,
-        periodos.finActual,
-      )
-
-      const perteneceAnterior = fechaDentroDelPeriodo(
-        compra.fechaCompra,
+        movimiento.fecha,
         periodos.inicioAnterior,
         periodos.finAnterior,
       )
@@ -567,39 +430,36 @@ export default function DashboardFinanciero({
         continue
       }
 
-      const moneda =
-        compra.monedaCodigo ||
-        compra.moneda?.tipoMoneda ||
-        'SIN MONEDA'
-
       if (
         monedaSeleccionada !== 'TODAS' &&
-        moneda !== monedaSeleccionada
+        movimiento.moneda !== monedaSeleccionada
       ) {
         continue
       }
 
-      const importe = Number(compra.total) || 0
-      const actual = obtenerResumen(moneda)
+      const actual = obtenerResumen(movimiento.moneda)
 
-      if (perteneceActual) {
-        actual.gastosActuales += importe
-      }
-
-      if (perteneceAnterior) {
-        actual.gastosAnteriores += importe
+      if (movimiento.tipo === 'Ingreso') {
+        if (perteneceActual) {
+          actual.ingresosActuales += movimiento.importe
+        }
+        if (perteneceAnterior) {
+          actual.ingresosAnteriores += movimiento.importe
+        }
+      } else {
+        if (perteneceActual) {
+          actual.gastosActuales += movimiento.importe
+        }
+        if (perteneceAnterior) {
+          actual.gastosAnteriores += movimiento.importe
+        }
       }
     }
 
     return Array.from(resumen.values()).sort(
       (a, b) => a.moneda.localeCompare(b.moneda),
     )
-  }, [
-    citas,
-    compras,
-    codigoMonedaPorId,
-    monedaSeleccionada,
-  ])
+  }, [todosMovimientos, monedaSeleccionada])
 
   const rangoInvalido = Boolean(desde && hasta && desde > hasta)
 
@@ -632,7 +492,7 @@ export default function DashboardFinanciero({
         <div>
           <h2>Resumen financiero</h2>
           <p>
-            Control interno de ingresos y gastos por moneda, según las operaciones registradas.
+            Control interno de ingresos y gastos por moneda. Los movimientos quedan guardados en un historial financiero propio, aunque se eliminen citas, compras o productos.
           </p>
         </div>
 
@@ -1137,6 +997,12 @@ export default function DashboardFinanciero({
           {/* HISTORIAL FINANCIERO */}
           <section className="finanzas-panel">
             <h3>Historial financiero</h3>
+
+            <p className="finanzas-grafico-nota">
+              Este historial se guarda por separado: borrar citas,
+              compras o productos no elimina los movimientos
+              financieros registrados.
+            </p>
 
             {movimientosFiltrados.length === 0 ? (
               <p className="finanzas-vacio">
