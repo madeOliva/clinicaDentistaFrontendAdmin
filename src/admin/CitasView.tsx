@@ -682,15 +682,6 @@ export default function CitasView({
                             >
                               {procesando ? 'Procesando...' : 'Realizar'}
                             </button>
-
-                            <button
-                              type="button"
-                              className="btn btn-small btn-danger"
-                              onClick={() => setCitaAEliminar(cita)}
-                              disabled={procesando}
-                            >
-                              Eliminar
-                            </button>
                           </>
                         )}
 
@@ -718,6 +709,15 @@ export default function CitasView({
                             Cita cancelada
                           </span>
                         )}
+
+                        <button
+                          type="button"
+                          className="btn btn-small btn-danger"
+                          onClick={() => setCitaAEliminar(cita)}
+                          disabled={procesando}
+                        >
+                          Eliminar
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -871,18 +871,28 @@ export default function CitasView({
         onConfirmar={confirmarEliminarCita}
       >
         {citaAEliminar && (
-          <p>
-            ¿Estás seguro de que deseas borrar la cita del{' '}
-            <strong>
-              {clientePorId.get(citaAEliminar.cliente) ??
-                citaAEliminar.cliente}
-            </strong>{' '}
-            del día{' '}
-            <strong>
-              {formatearFecha(citaAEliminar.fecha)}
-            </strong>
-            ?
-          </p>
+          <>
+            <p>
+              ¿Estás seguro de que deseas borrar la cita del{' '}
+              <strong>
+                {clientePorId.get(citaAEliminar.cliente) ??
+                  citaAEliminar.cliente}
+              </strong>{' '}
+              del día{' '}
+              <strong>
+                {formatearFecha(citaAEliminar.fecha)}
+              </strong>
+              ?
+            </p>
+
+            {citaAEliminar.estadoAtencion === 'realizada' && (
+              <p className="campo-ayuda">
+                Esta cita está marcada como realizada. Al eliminarla se
+                borrará también su historial de consumo y pago; el stock
+                descontado no se repone.
+              </p>
+            )}
+          </>
         )}
       </ConfirmarEliminacion>
 
