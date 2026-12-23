@@ -110,6 +110,7 @@ export type ModuloUsuario =
   | 'finanzas'
   | 'servicios'
   | 'clientes'
+  | 'historias'
   | 'citas'
   | 'usuarios'
   | 'productos'
@@ -123,14 +124,15 @@ export const MODULOS_DISPONIBLES: { id: ModuloUsuario; label: string }[] = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'servicios', label: 'Servicios' },
   { id: 'clientes', label: 'Clientes' },
+  { id: 'historias', label: 'Historias Clínicas' },
   { id: 'citas', label: 'Citas' },
   { id: 'productos', label: 'Productos' },
   { id: 'compras', label: 'Compras' },
   { id: 'movimientos', label: 'Movimientos' },
   { id: 'finanzas', label: 'Resumen financiero' },
   { id: 'monedas', label: 'Monedas' },
-  { id: 'categorias', label: 'Categorías' },
-  { id: 'configuracion', label: 'Configuración' },
+  { id: 'categorias', label: 'CategorA-as' },
+  { id: 'configuracion', label: 'ConfiguraciA3n' },
   { id: 'usuarios', label: 'Usuarios' },
 ]
 

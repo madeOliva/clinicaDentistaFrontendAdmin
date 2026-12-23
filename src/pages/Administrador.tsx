@@ -21,6 +21,7 @@ import ComprasView from '../admin/compras/ComprasView'
 import DashboardFinanciero from '../admin/DashboardFinanciero'
 import UsuariosView from '../admin/UsuariosView'
 import NotificacionesView from '../admin/NotificacionesView'
+import HistoriasClinicasView from '../admin/HistoriasClinicasView'
 
 export default function Administrador({
   onVolverAlSitio,
@@ -144,6 +145,10 @@ export default function Administrador({
                 onRevision={admin.revisar}
                 onMostrarModal={mostrarModal}
               />
+            )}
+
+            {admin.seccion === 'historias' && (
+              <HistoriasClinicasView onMostrarModal={mostrarModal} />
             )}
 
             {admin.seccion === 'usuarios' && admin.usuario?.role === 'admin' && (
