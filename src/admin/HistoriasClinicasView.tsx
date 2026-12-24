@@ -5,19 +5,13 @@ import TablaAcciones from '../components/TablaAcciones'
 
 interface HistoriaClinica {
   id: string
-  paciente: string
-  fecha: string
-  diagnostico: string
-  tratamiento: string
-  notas: string
+  cliente: string
+  tipo: string
 }
 
 const historiaVacia = {
-  paciente: '',
-  fecha: '',
-  diagnostico: '',
-  tratamiento: '',
-  notas: '',
+  cliente: '',
+  tipo: '',
 }
 
 const HISTORIAS_POR_PAGINA = 8
@@ -48,18 +42,15 @@ export default function HistoriasClinicasView({
   function abrirEditar(historia: HistoriaClinica) {
     setEditando(historia)
     setForm({
-      paciente: historia.paciente,
-      fecha: historia.fecha,
-      diagnostico: historia.diagnostico,
-      tratamiento: historia.tratamiento,
-      notas: historia.notas,
+      cliente: historia.cliente,
+      tipo: historia.tipo,
     })
     setMostrarForm(true)
   }
 
   function manejarGuardar(e: FormEvent) {
     e.preventDefault()
-    if (!form.paciente.trim() || !form.fecha) return
+    if (!form.cliente.trim() || !form.tipo) return
 
     if (editando) {
       setHistorias((prev) =>
@@ -108,8 +99,8 @@ export default function HistoriasClinicasView({
       </div>
 
       {mostrarForm && (
-        <div className="modal-overlay" onClick={cerrarForm}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-overlay">
+          <div className="modal-card">
             <div className="modal-header">
               <h2>{editando ? 'Editar historia clínica' : 'Agregar historia clínica'}</h2>
               <button className="modal-close" onClick={cerrarForm} aria-label="Cerrar">×</button>
@@ -117,63 +108,37 @@ export default function HistoriasClinicasView({
 
             <form onSubmit={manejarGuardar}>
               <div className="campo">
-                <label htmlFor="hc-paciente">Paciente</label>
+                <label htmlFor="hc-cliente">Cliente</label>
                 <input
-                  id="hc-paciente"
+                  id="hc-cliente"
                   type="text"
                   required
-                  value={form.paciente}
-                  onChange={(e) => setForm({ ...form, paciente: e.target.value })}
-                  placeholder="Nombre del paciente"
+                  value={form.cliente}
+                  onChange={(e) => setForm({ ...form, cliente: e.target.value })}
+                  placeholder="Nombre del cliente"
                 />
               </div>
 
               <div className="campo">
-                <label htmlFor="hc-fecha">Fecha</label>
-                <input
-                  id="hc-fecha"
-                  type="date"
+                <label htmlFor="hc-tipo">Historia clínica</label>
+                <select
+                  id="hc-tipo"
                   required
-                  value={form.fecha}
-                  onChange={(e) => setForm({ ...form, fecha: e.target.value })}
-                />
-              </div>
-
-              <div className="campo">
-                <label htmlFor="hc-diagnostico">Diagnóstico</label>
-                <input
-                  id="hc-diagnostico"
-                  type="text"
-                  value={form.diagnostico}
-                  onChange={(e) => setForm({ ...form, diagnostico: e.target.value })}
-                  placeholder="Diagnóstico"
-                />
-              </div>
-
-              <div className="campo">
-                <label htmlFor="hc-tratamiento">Tratamiento</label>
-                <input
-                  id="hc-tratamiento"
-                  type="text"
-                  value={form.tratamiento}
-                  onChange={(e) => setForm({ ...form, tratamiento: e.target.value })}
-                  placeholder="Tratamiento realizado"
-                />
-              </div>
-
-              <div className="campo">
-                <label htmlFor="hc-notas">Notas</label>
-                <textarea
-                  id="hc-notas"
-                  value={form.notas}
-                  onChange={(e) => setForm({ ...form, notas: e.target.value })}
-                  placeholder="Observaciones adicionales"
-                />
+                  value={form.tipo}
+                  onChange={(e) => setForm({ ...form, tipo: e.target.value })}
+                >
+                  <option value="">Selecciona un tipo</option>
+                  <option value="Estomatología">Estomatología</option>
+                  <option value="Ortodoncia">Ortodoncia</option>
+                </select>
               </div>
 
               <div className="form-buttons">
                 <button type="submit" className="btn btn-primary">
                   {editando ? 'Guardar cambios' : 'Agregar historia'}
+                </button>
+                <button type="button" className="btn btn-outline">
+                  Siguiente
                 </button>
                 <button type="button" className="btn btn-outline" onClick={cerrarForm}>
                   Cancelar
@@ -188,27 +153,21 @@ export default function HistoriasClinicasView({
         <table className="orders-table" ref={tablaRef}>
           <thead>
             <tr>
-              <th>Paciente</th>
-              <th>Fecha</th>
-              <th>Diagnóstico</th>
-              <th>Tratamiento</th>
-              <th>Notas</th>
+              <th>Cliente</th>
+              <th>Historia clínica</th>
               <th>Acciones</th>
             </tr>
           </thead>
           <tbody>
             {historias.length === 0 ? (
               <tr>
-                <td className="table-empty" colSpan={6}>No hay historias clínicas registradas.</td>
+                <td className="table-empty" colSpan={3}>No hay historias clínicas registradas.</td>
               </tr>
             ) : (
               visibles.map((h) => (
                 <tr key={h.id}>
-                  <td>{h.paciente}</td>
-                  <td>{h.fecha ? h.fecha.split('-').reverse().join('/') : '—'}</td>
-                  <td>{h.diagnostico || '—'}</td>
-                  <td>{h.tratamiento || '—'}</td>
-                  <td>{h.notas || '—'}</td>
+                  <td>{h.cliente}</td>
+                  <td>{h.tipo || '—'}</td>
                   <td>
                     <div className="servicio-acciones">
                       <button className="btn btn-small btn-outline" onClick={() => abrirEditar(h)}>Editar</button>
@@ -258,7 +217,7 @@ export default function HistoriasClinicasView({
         {historiaAEliminar && (
           <p>
             ¿Estás seguro de que deseas borrar la historia clínica de{' '}
-            <strong>{historiaAEliminar.paciente}</strong>?
+            <strong>{historiaAEliminar.cliente}</strong> ({historiaAEliminar.tipo})?
           </p>
         )}
       </ConfirmarEliminacion>
