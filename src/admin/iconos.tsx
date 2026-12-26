@@ -20,6 +20,7 @@ export type NombreIcono =
   | 'menu'
   | 'muela'
   | 'lista'
+  | 'historia'
   | 'categorias'
   | 'perfil'
 
@@ -51,6 +52,15 @@ export function Icono({ nombre, size = 18 }: { nombre: NombreIcono; size?: numbe
         <path d="M4 6h.01" />
         <path d="M4 12h.01" />
         <path d="M4 18h.01" />
+      </>
+    ),
+
+    historia: (
+      <>
+        <path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1Z" />
+        <path d="M8 6H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2" />
+        <path d="M12 11v6" />
+        <path d="M9 14h6" />
       </>
     ),
 

@@ -2,6 +2,7 @@
 import type { FormEvent } from 'react'
 import ConfirmarEliminacion from '../components/ConfirmarEliminacion'
 import TablaAcciones from '../components/TablaAcciones'
+import type { ClienteBackend } from '../api'
 
 interface HistoriaClinica {
   id: string
@@ -45,8 +46,10 @@ function crearId() {
 }
 
 export default function HistoriasClinicasView({
+  clientes,
   onMostrarModal,
 }: {
+  clientes: ClienteBackend[]
   onMostrarModal: (tipo: 'exito' | 'error', titulo: string, mensaje: string) => void
 }) {
   const [historias, setHistorias] = useState<HistoriaClinica[]>([])
@@ -154,14 +157,33 @@ export default function HistoriasClinicasView({
               <form onSubmit={manejarGuardar}>
                 <div className="campo">
                   <label htmlFor="hc-cliente">Cliente</label>
-                  <input
+                  <select
                     id="hc-cliente"
-                    type="text"
                     required
                     value={form.cliente}
                     onChange={(e) => setForm({ ...form, cliente: e.target.value })}
-                    placeholder="Nombre del cliente"
-                  />
+                  >
+                    <option value="" disabled>
+                      {clientes.length === 0
+                        ? 'No hay clientes registrados'
+                        : 'Selecciona un cliente'}
+                    </option>
+                    {editando &&
+                      form.cliente &&
+                      !clientes.some(
+                        (c) => `${c.nombre} ${c.apellidos}`.trim() === form.cliente,
+                      ) && (
+                        <option value={form.cliente}>{form.cliente}</option>
+                      )}
+                    {clientes.map((c) => {
+                      const nombre = `${c.nombre} ${c.apellidos}`.trim()
+                      return (
+                        <option key={c._id} value={nombre}>
+                          {c.ci} – {nombre}
+                        </option>
+                      )
+                    })}
+                  </select>
                 </div>
 
                 <div className="campo">

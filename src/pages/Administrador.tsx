@@ -148,7 +148,7 @@ export default function Administrador({
             )}
 
             {admin.seccion === 'historias' && (
-              <HistoriasClinicasView onMostrarModal={mostrarModal} />
+              <HistoriasClinicasView clientes={admin.clientes} onMostrarModal={mostrarModal} />
             )}
 
             {admin.seccion === 'usuarios' && admin.usuario?.role === 'admin' && (

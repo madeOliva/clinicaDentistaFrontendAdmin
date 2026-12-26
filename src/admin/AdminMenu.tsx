@@ -15,7 +15,7 @@ const ICONOS_MENU: Record<string, NombreIcono> = {
   dashboard: 'home',
   servicios: 'servicios',
   clientes: 'clientes',
-  historias: 'lista',
+  historias: 'historia',
   usuarios: 'usuarios',
   citas: 'citas',
   notificaciones: 'campana',
