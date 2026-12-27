@@ -338,6 +338,55 @@ export async function deleteCliente(id: string): Promise<void> {
 
 
 // ==========================================
+// HISTORIAS CLÍNICAS
+// ==========================================
+
+export type TipoHistoriaBackend = 'Estomatología' | 'Ortodoncia'
+
+export interface HistoriaClinicaBackend {
+  _id: string
+  cliente: ClienteBackend | string | null
+  tipo: TipoHistoriaBackend
+  datos: Record<string, unknown>
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface HistoriaClinicaNueva {
+  cliente: string
+  tipo: TipoHistoriaBackend
+  datos?: Record<string, unknown>
+}
+
+export async function getHistorias(): Promise<HistoriaClinicaBackend[]> {
+  const { data } = await api.get<HistoriaClinicaBackend[]>('/historias')
+  return data
+}
+
+export async function createHistoria(
+  datos: HistoriaClinicaNueva,
+): Promise<HistoriaClinicaBackend> {
+  const { data } = await api.post<HistoriaClinicaBackend>('/historias', datos)
+  return data
+}
+
+export async function updateHistoria(
+  id: string,
+  datos: Record<string, unknown>,
+): Promise<HistoriaClinicaBackend> {
+  const { data } = await api.patch<HistoriaClinicaBackend>(
+    `/historias/${id}`,
+    { datos },
+  )
+  return data
+}
+
+export async function deleteHistoria(id: string): Promise<void> {
+  await api.delete(`/historias/${id}`)
+}
+
+
+// ==========================================
 // CITAS
 // ==========================================
 

@@ -1,48 +1,111 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import ConfirmarEliminacion from '../components/ConfirmarEliminacion'
 import TablaAcciones from '../components/TablaAcciones'
-import type { ClienteBackend } from '../api'
-
-interface HistoriaClinica {
-  id: string
-  cliente: string
-  tipo: string
-}
-
-const historiaVacia = {
-  cliente: '',
-  tipo: '',
-}
-
-const PASOS_ESTOMATOLOGIA = [
-  'Página 1: Identificación',
-  'Página 2: Oclusión (I)',
-  'Página 3: Oclusión (II)',
-  'Página 4: Cierre',
-] as const
-
-const estomatologiaVacia = {
-  nombre: '',
-  edad: '',
-  sexo: '',
-  telefono: '',
-  direccion: '',
-  motivoConsulta: '',
-  anteroposterior: '',
-  relacionCanina: '',
-  planoTerminal: '',
-  relacionMolar: '',
-  transversal: '',
-  vertical: '',
-  firmaOrtodoncista: '',
-  fechaAlta: '',
-}
+import {
+  createHistoria as crearHistoriaApi,
+  deleteHistoria as eliminarHistoriaApi,
+  getHistorias,
+  updateHistoria as actualizarHistoriaApi,
+} from '../api'
+import type { ClienteBackend, HistoriaClinicaBackend } from '../api'
+import { mensajeErrorApi } from './borrarEnLote'
+import HistoriaEstomatologia from './historias/HistoriaEstomatologia'
+import HistoriaOrtodoncia from './historias/HistoriaOrtodoncia'
+import {
+  TIPOS_HISTORIA,
+  estomatologiaVacia,
+  ortodonciaVacia,
+} from './historias/tipos'
+import type {
+  EstomatologiaDatos,
+  HistoriaClinica,
+  OrtodonciaDatos,
+  TipoHistoria,
+} from './historias/tipos'
+import {
+  datosConCliente,
+  nombreCliente,
+  normalizarDatos,
+} from './historias/cliente'
+import './historias/historias.css'
 
 const HISTORIAS_POR_PAGINA = 8
 
-function crearId() {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+// Convierte la historia que devuelve el backend al modelo que usa el formulario.
+function convertirHistoria(h: HistoriaClinicaBackend): HistoriaClinica | null {
+  const clienteDatos =
+    h.cliente && typeof h.cliente === 'object' ? h.cliente : null
+  const clienteId =
+    clienteDatos?._id ?? (typeof h.cliente === 'string' ? h.cliente : '')
+
+  const base = {
+    id: h._id,
+    clienteId,
+    cliente: clienteDatos ? nombreCliente(clienteDatos) : '',
+    clienteDatos,
+    creadaEn: h.createdAt ?? new Date().toISOString(),
+    actualizadaEn: h.updatedAt,
+  }
+
+  if (h.tipo === 'Estomatología') {
+    return {
+      ...base,
+      tipo: 'Estomatología',
+      datos: normalizarDatos('Estomatología', h.datos),
+    }
+  }
+
+  if (h.tipo === 'Ortodoncia') {
+    return {
+      ...base,
+      tipo: 'Ortodoncia',
+      datos: normalizarDatos('Ortodoncia', h.datos),
+    }
+  }
+
+  return null
+}
+
+// Agrega al formulario los datos del cliente que aún no estén guardados en la historia.
+function hidratarHistoria(
+  h: HistoriaClinica,
+  cliente: ClienteBackend | null,
+): HistoriaClinica {
+  if (h.tipo === 'Estomatología') {
+    return { ...h, datos: datosConCliente('Estomatología', h.datos, cliente) }
+  }
+
+  return { ...h, datos: datosConCliente('Ortodoncia', h.datos, cliente) }
+}
+
+function clienteDeHistoria(
+  h: HistoriaClinica,
+  clientesPorId: Map<string, ClienteBackend>,
+): ClienteBackend | null {
+  return clientesPorId.get(h.clienteId) ?? h.clienteDatos ?? null
+}
+
+function nombreDeHistoria(
+  h: HistoriaClinica,
+  clientesPorId: Map<string, ClienteBackend>,
+): string {
+  const cliente = clienteDeHistoria(h, clientesPorId)
+  return cliente ? nombreCliente(cliente) : h.cliente || 'Cliente no disponible'
+}
+
+interface FilaCliente {
+  clave: string
+  clienteId: string
+  nombre: string
+  ci: string
+  estomatologia: HistoriaClinica | null
+  ortodoncia: HistoriaClinica | null
+}
+
+interface SeleccionNueva {
+  clienteId: string
+  tipo: '' | TipoHistoria
 }
 
 export default function HistoriasClinicasView({
@@ -53,337 +116,656 @@ export default function HistoriasClinicasView({
   onMostrarModal: (tipo: 'exito' | 'error', titulo: string, mensaje: string) => void
 }) {
   const [historias, setHistorias] = useState<HistoriaClinica[]>([])
-  const [form, setForm] = useState(historiaVacia)
-  const [mostrarForm, setMostrarForm] = useState(false)
-  const [editando, setEditando] = useState<HistoriaClinica | null>(null)
+  const [cargando, setCargando] = useState(true)
+  const [errorCarga, setErrorCarga] = useState('')
+  const [mostrarSeleccion, setMostrarSeleccion] = useState(false)
+  const [seleccion, setSeleccion] = useState<SeleccionNueva>({ clienteId: '', tipo: '' })
+  const [creando, setCreando] = useState(false)
+  const [historiaAbierta, setHistoriaAbierta] = useState<HistoriaClinica | null>(null)
+  const [guardando, setGuardando] = useState(false)
+  const [hayCambios, setHayCambios] = useState(false)
   const [historiaAEliminar, setHistoriaAEliminar] = useState<HistoriaClinica | null>(null)
+  const [eliminando, setEliminando] = useState(false)
   const [pagina, setPagina] = useState(0)
-  const [pasoEstomatologia, setPasoEstomatologia] = useState<number | null>(null)
-  const [estomatologia, setEstomatologia] = useState(estomatologiaVacia)
   const tablaRef = useRef<HTMLTableElement>(null)
+  const historiaAbiertaRef = useRef<HistoriaClinica | null>(null)
+  const clientesPorIdRef = useRef<Map<string, ClienteBackend>>(new Map())
+  const guardandoRef = useRef(false)
 
-  function cerrarForm() {
-    setMostrarForm(false)
-    setEditando(null)
-    setForm(historiaVacia)
-    setPasoEstomatologia(null)
-    setEstomatologia(estomatologiaVacia)
-  }
+  const cargarHistorias = useCallback(async () => {
+    setCargando(true)
+    setErrorCarga('')
 
-  function abrirEditar(historia: HistoriaClinica) {
-    setEditando(historia)
-    setForm({
-      cliente: historia.cliente,
-      tipo: historia.tipo,
-    })
-    setPasoEstomatologia(null)
-    setMostrarForm(true)
-  }
+    try {
+      const data = await getHistorias()
+      const convertidas = data
+        .map(convertirHistoria)
+        .filter((h): h is HistoriaClinica => h !== null)
 
-  function manejarGuardar(e: FormEvent) {
-    e.preventDefault()
-    if (!form.cliente.trim() || !form.tipo) return
-
-    if (editando) {
-      setHistorias((prev) =>
-        prev.map((h) => (h.id === editando.id ? { ...h, ...form } : h)),
+      setHistorias(convertidas)
+    } catch (error) {
+      setErrorCarga(
+        mensajeErrorApi(error, 'No se pudieron cargar las historias clínicas.'),
       )
-      onMostrarModal('exito', 'Historia actualizada', 'La historia clínica se actualizó correctamente.')
-    } else {
-      setHistorias((prev) => [{ id: crearId(), ...form }, ...prev])
-      onMostrarModal('exito', 'Historia registrada', 'La historia clínica se guardó correctamente.')
+    } finally {
+      setCargando(false)
     }
-    cerrarForm()
-  }
+  }, [])
 
-  function irSiguiente() {
-    if (!form.cliente.trim() || !form.tipo) return
-    if (form.tipo === 'Estomatología') {
-      setPasoEstomatologia(0)
+  useEffect(() => {
+    void cargarHistorias()
+  }, [cargarHistorias])
+
+  const clientesPorId = useMemo(
+    () => new Map(clientes.map((c) => [c._id, c])),
+    [clientes],
+  )
+
+  useEffect(() => {
+    clientesPorIdRef.current = clientesPorId
+  }, [clientesPorId])
+
+  const abrirEnModal = useCallback((hidratada: HistoriaClinica) => {
+    historiaAbiertaRef.current = hidratada
+    setHistoriaAbierta(hidratada)
+    setHayCambios(false)
+  }, [])
+
+  const cerrarModal = useCallback(() => {
+    historiaAbiertaRef.current = null
+    setHistoriaAbierta(null)
+    setHayCambios(false)
+  }, [])
+
+  // Avisa antes de cerrar o recargar la pestaña si hay cambios sin guardar.
+  useEffect(() => {
+    if (!hayCambios) return
+
+    function advertirSalida(e: BeforeUnloadEvent) {
+      e.preventDefault()
+      e.returnValue = ''
     }
-  }
 
-  function actualizarEstomatologia(campo: string, valor: string | boolean) {
-    setEstomatologia((prev) => ({ ...prev, [campo]: valor }))
-  }
+    window.addEventListener('beforeunload', advertirSalida)
+    return () => window.removeEventListener('beforeunload', advertirSalida)
+  }, [hayCambios])
 
-  function confirmarEliminar() {
-    if (!historiaAEliminar) return
-    setHistorias((prev) => prev.filter((h) => h.id !== historiaAEliminar.id))
-    setHistoriaAEliminar(null)
-    onMostrarModal('exito', 'Historia eliminada', 'La historia clínica se eliminó correctamente.')
-  }
+  // Tipos de historia que ya tiene cada cliente (máximo una de cada tipo).
+  const historiasPorCliente = useMemo(() => {
+    const mapa = new Map<string, Set<TipoHistoria>>()
+
+    for (const h of historias) {
+      if (!h.clienteId) continue
+
+      let tipos = mapa.get(h.clienteId)
+      if (!tipos) {
+        tipos = new Set<TipoHistoria>()
+        mapa.set(h.clienteId, tipos)
+      }
+      tipos.add(h.tipo)
+    }
+
+    return mapa
+  }, [historias])
+
+  // Una fila por cliente con sus historias de Estomatología y Ortodoncia.
+  const filas = useMemo<FilaCliente[]>(() => {
+    const mapa = new Map<string, FilaCliente>()
+
+    for (const h of historias) {
+      const cliente = clienteDeHistoria(h, clientesPorId)
+      const clave = h.clienteId || h.id
+      let fila = mapa.get(clave)
+
+      if (!fila) {
+        fila = {
+          clave,
+          clienteId: h.clienteId,
+          nombre: cliente
+            ? nombreCliente(cliente)
+            : h.cliente || 'Cliente no disponible',
+          ci: cliente?.ci ?? '',
+          estomatologia: null,
+          ortodoncia: null,
+        }
+        mapa.set(clave, fila)
+      }
+
+      if (h.tipo === 'Estomatología' && !fila.estomatologia) fila.estomatologia = h
+      if (h.tipo === 'Ortodoncia' && !fila.ortodoncia) fila.ortodoncia = h
+    }
+
+    return [...mapa.values()].sort(
+      (a, b) =>
+        a.nombre.localeCompare(b.nombre, 'es') || a.ci.localeCompare(b.ci),
+    )
+  }, [historias, clientesPorId])
 
   useEffect(() => {
     setPagina(0)
-  }, [historias.length])
+  }, [filas.length])
 
-  const totalPaginas = Math.max(1, Math.ceil(historias.length / HISTORIAS_POR_PAGINA))
+  const totalPaginas = Math.max(1, Math.ceil(filas.length / HISTORIAS_POR_PAGINA))
   const paginaSegura = Math.min(pagina, totalPaginas - 1)
   const inicio = paginaSegura * HISTORIAS_POR_PAGINA
-  const visibles = historias.slice(inicio, inicio + HISTORIAS_POR_PAGINA)
+  const filasVisibles = filas.slice(inicio, inicio + HISTORIAS_POR_PAGINA)
+
+  const clientesOrdenados = useMemo(
+    () =>
+      [...clientes].sort(
+        (a, b) =>
+          nombreCliente(a).localeCompare(nombreCliente(b), 'es') ||
+          a.ci.localeCompare(b.ci),
+      ),
+    [clientes],
+  )
+
+  const clientesDisponibles = useMemo(
+    () =>
+      clientesOrdenados.filter(
+        (c) => (historiasPorCliente.get(c._id)?.size ?? 0) < TIPOS_HISTORIA.length,
+      ),
+    [clientesOrdenados, historiasPorCliente],
+  )
+
+  const existentesSeleccion = seleccion.clienteId
+    ? historiasPorCliente.get(seleccion.clienteId)
+    : undefined
+  const tiposDisponibles = TIPOS_HISTORIA.filter(
+    (tipo) => !existentesSeleccion?.has(tipo),
+  )
+
+  const clienteAbierto = historiaAbierta
+    ? clienteDeHistoria(historiaAbierta, clientesPorId)
+    : null
+  const nombreAbierto = historiaAbierta
+    ? clienteAbierto
+      ? nombreCliente(clienteAbierto)
+      : historiaAbierta.cliente || 'Cliente no disponible'
+    : ''
+  const ciAbierto = clienteAbierto?.ci ?? ''
+
+  function abrirSeleccion() {
+    setSeleccion({ clienteId: '', tipo: '' })
+    setMostrarSeleccion(true)
+  }
+
+  function cerrarSeleccion() {
+    if (creando) return
+    setMostrarSeleccion(false)
+    setSeleccion({ clienteId: '', tipo: '' })
+  }
+
+  function cambiarClienteSeleccion(clienteId: string) {
+    const existentes = historiasPorCliente.get(clienteId)
+    setSeleccion((prev) => ({
+      clienteId,
+      tipo: prev.tipo && !existentes?.has(prev.tipo) ? prev.tipo : '',
+    }))
+  }
+
+  async function crearHistoriaPara(clienteId: string, tipo: TipoHistoria) {
+    if (creando) return
+
+    const cliente = clientesPorId.get(clienteId) ?? null
+
+    if (!cliente) {
+      onMostrarModal(
+        'error',
+        'No se pudo crear la historia clínica',
+        'El cliente seleccionado ya no está disponible.',
+      )
+      return
+    }
+
+    let datos: EstomatologiaDatos | OrtodonciaDatos
+
+    if (tipo === 'Estomatología') {
+      datos = datosConCliente('Estomatología', estomatologiaVacia(), cliente)
+    } else {
+      datos = datosConCliente('Ortodoncia', ortodonciaVacia(), cliente)
+    }
+
+    setCreando(true)
+
+    try {
+      const creada = await crearHistoriaApi({
+        cliente: clienteId,
+        tipo,
+        datos: { ...datos },
+      })
+      const convertida = convertirHistoria(creada)
+
+      if (!convertida) {
+        throw new Error('La respuesta del servidor no es una historia clínica válida.')
+      }
+
+      setHistorias((prev) => [
+        convertida,
+        ...prev.filter((h) => h.id !== convertida.id),
+      ])
+      setMostrarSeleccion(false)
+      setSeleccion({ clienteId: '', tipo: '' })
+      abrirEnModal(hidratarHistoria(convertida, cliente))
+    } catch (error) {
+      onMostrarModal(
+        'error',
+        'No se pudo crear la historia clínica',
+        mensajeErrorApi(error, 'Ocurrió un error al crear la historia clínica.'),
+      )
+      setSeleccion((prev) => ({ ...prev, tipo: '' }))
+      void cargarHistorias()
+    } finally {
+      setCreando(false)
+    }
+  }
+
+  function enviarSeleccion(e: FormEvent) {
+    e.preventDefault()
+    if (!seleccion.clienteId || !seleccion.tipo) return
+    void crearHistoriaPara(seleccion.clienteId, seleccion.tipo)
+  }
+
+  function abrirHistoria(h: HistoriaClinica) {
+    const cliente = clienteDeHistoria(h, clientesPorId)
+    abrirEnModal(hidratarHistoria(h, cliente))
+  }
+
+  function actualizarDatos(datos: EstomatologiaDatos | OrtodonciaDatos) {
+    const prev = historiaAbiertaRef.current
+    if (!prev) return
+
+    const siguiente = { ...prev, datos } as HistoriaClinica
+    historiaAbiertaRef.current = siguiente
+    setHistoriaAbierta(siguiente)
+    setHayCambios(true)
+  }
+
+  // Cierra el modal descartando los cambios que no se hayan guardado.
+  function descartarYCerrar() {
+    if (guardandoRef.current) return
+    cerrarModal()
+  }
+
+  // Único punto de guardado: el botón «Guardar historia».
+  async function guardarHistoria() {
+    if (guardandoRef.current) return
+
+    const h = historiaAbiertaRef.current
+    if (!h) return
+
+    guardandoRef.current = true
+    setGuardando(true)
+
+    try {
+      const guardada = await actualizarHistoriaApi(
+        h.id,
+        h.datos as unknown as Record<string, unknown>,
+      )
+      const convertida = convertirHistoria(guardada)
+      const cliente = clienteDeHistoria(h, clientesPorIdRef.current)
+      const actualizada = convertida ? hidratarHistoria(convertida, cliente) : h
+
+      setHistorias((prev) =>
+        prev.map((item) => (item.id === h.id ? actualizada : item)),
+      )
+
+      const nombre = nombreDeHistoria(h, clientesPorIdRef.current)
+      cerrarModal()
+      onMostrarModal(
+        'exito',
+        'Historia guardada',
+        `La historia clínica de ${nombre} se guardó correctamente.`,
+      )
+    } catch (error) {
+      onMostrarModal(
+        'error',
+        'No se pudo guardar la historia',
+        mensajeErrorApi(
+          error,
+          'Ocurrió un error al guardar la historia clínica. Los cambios siguen abiertos.',
+        ),
+      )
+    } finally {
+      guardandoRef.current = false
+      setGuardando(false)
+    }
+  }
+
+  async function confirmarEliminar() {
+    const h = historiaAEliminar
+    if (!h || eliminando) return
+
+    setEliminando(true)
+
+    try {
+      await eliminarHistoriaApi(h.id)
+      setHistorias((prev) => prev.filter((item) => item.id !== h.id))
+      setHistoriaAEliminar(null)
+      onMostrarModal(
+        'exito',
+        'Historia eliminada',
+        'La historia clínica se eliminó correctamente.',
+      )
+    } catch (error) {
+      onMostrarModal(
+        'error',
+        'No se pudo eliminar la historia',
+        mensajeErrorApi(error, 'Ocurrió un error al eliminar la historia clínica.'),
+      )
+    } finally {
+      setEliminando(false)
+    }
+  }
 
   return (
     <div className="admin-seccion">
       <div className="admin-section-header">
         <div>
           <h2>Historias Clínicas</h2>
-          <p className="page-subtitle">Administra las historias clínicas de los pacientes.</p>
+          <p className="page-subtitle">
+            Administra las historias clínicas de Estomatología y Ortodoncia de cada paciente.
+          </p>
         </div>
         <TablaAcciones
           tablaRef={tablaRef}
           nombre="Historias Clínicas"
           accionPrincipal={
-            <button className="btn btn-primary" onClick={() => { setEditando(null); setForm(historiaVacia); setMostrarForm(true) }}>
+            <button className="btn btn-primary" onClick={abrirSeleccion}>
               + Agregar historia
             </button>
           }
         />
       </div>
 
-      {mostrarForm && (
-        <div className="modal-overlay">
-          <div className="modal-card">
+      {/* Modal para elegir cliente y tipo de historia */}
+      {mostrarSeleccion && (
+        <div className="modal-overlay" onClick={cerrarSeleccion}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>
-                {pasoEstomatologia === null
-                  ? (editando ? 'Editar historia clínica' : 'Agregar historia clínica')
-                  : `Estomatología - ${PASOS_ESTOMATOLOGIA[pasoEstomatologia]}`}
-              </h2>
-              <button className="modal-close" onClick={cerrarForm} aria-label="Cerrar">×</button>
+              <h2>Agregar historia clínica</h2>
+              <button
+                type="button"
+                className="modal-close"
+                onClick={cerrarSeleccion}
+                disabled={creando}
+                aria-label="Cerrar"
+              >
+                ×
+              </button>
             </div>
 
-            {pasoEstomatologia === null && (
-              <form onSubmit={manejarGuardar}>
-                <div className="campo">
-                  <label htmlFor="hc-cliente">Cliente</label>
-                  <select
-                    id="hc-cliente"
-                    required
-                    value={form.cliente}
-                    onChange={(e) => setForm({ ...form, cliente: e.target.value })}
-                  >
-                    <option value="" disabled>
-                      {clientes.length === 0
-                        ? 'No hay clientes registrados'
+            <form onSubmit={enviarSeleccion}>
+              <div className="campo">
+                <label htmlFor="hc-cliente">Cliente</label>
+                <select
+                  id="hc-cliente"
+                  required
+                  value={seleccion.clienteId}
+                  disabled={creando}
+                  onChange={(e) => cambiarClienteSeleccion(e.target.value)}
+                >
+                  <option value="" disabled>
+                    {clientes.length === 0
+                      ? 'No hay clientes registrados'
+                      : clientesDisponibles.length === 0
+                        ? 'Todos los clientes ya tienen ambas historias'
                         : 'Selecciona un cliente'}
+                  </option>
+                  {clientesDisponibles.map((c) => (
+                    <option key={c._id} value={c._id}>
+                      {c.ci} – {nombreCliente(c)}
                     </option>
-                    {editando &&
-                      form.cliente &&
-                      !clientes.some(
-                        (c) => `${c.nombre} ${c.apellidos}`.trim() === form.cliente,
-                      ) && (
-                        <option value={form.cliente}>{form.cliente}</option>
-                      )}
-                    {clientes.map((c) => {
-                      const nombre = `${c.nombre} ${c.apellidos}`.trim()
-                      return (
-                        <option key={c._id} value={nombre}>
-                          {c.ci} – {nombre}
-                        </option>
-                      )
-                    })}
-                  </select>
-                </div>
+                  ))}
+                </select>
+              </div>
 
-                <div className="campo">
-                  <label htmlFor="hc-tipo">Historia clínica</label>
-                  <select
-                    id="hc-tipo"
-                    required
-                    value={form.tipo}
-                    onChange={(e) => {
-                      setForm({ ...form, tipo: e.target.value })
-                      setPasoEstomatologia(null)
-                    }}
-                  >
-                    <option value="">Selecciona un tipo</option>
-                    <option value="Estomatología">Estomatología</option>
-                    <option value="Ortodoncia">Ortodoncia</option>
-                  </select>
-                </div>
+              <div className="campo">
+                <label htmlFor="hc-tipo">Historia clínica</label>
+                <select
+                  id="hc-tipo"
+                  required
+                  value={seleccion.tipo}
+                  disabled={!seleccion.clienteId || tiposDisponibles.length === 0 || creando}
+                  onChange={(e) =>
+                    setSeleccion({
+                      ...seleccion,
+                      tipo: e.target.value as '' | TipoHistoria,
+                    })
+                  }
+                >
+                  <option value="" disabled>
+                    {!seleccion.clienteId
+                      ? 'Selecciona primero un cliente'
+                      : tiposDisponibles.length === 0
+                        ? 'Este cliente ya tiene ambas historias'
+                        : 'Selecciona un tipo'}
+                  </option>
+                  {seleccion.clienteId &&
+                    tiposDisponibles.map((tipo) => (
+                      <option key={tipo} value={tipo}>
+                        {tipo}
+                      </option>
+                    ))}
+                </select>
+              </div>
 
-                <div className="form-buttons">
-                  <button type="submit" className="btn btn-primary">
-                    {editando ? 'Guardar cambios' : 'Agregar historia'}
-                  </button>
-                  <button type="button" className="btn btn-outline" onClick={irSiguiente}>
-                    Siguiente
-                  </button>
-                </div>
-              </form>
-            )}
+              <div className="form-buttons">
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={!seleccion.clienteId || !seleccion.tipo || creando}
+                >
+                  {creando ? 'Agregando…' : 'Agregar'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={cerrarSeleccion}
+                  disabled={creando}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
-            {pasoEstomatologia !== null && (
-              <form onSubmit={(e) => { e.preventDefault(); if (pasoEstomatologia < 3) setPasoEstomatologia(pasoEstomatologia + 1); else manejarGuardar(e); }}>
-                <p className="page-subtitle" style={{ marginBottom: '1rem' }}>
-                  Registro único en 4 pasos secuenciales (1→2→3→4). Paso {pasoEstomatologia + 1} de 4.
+      {/* Modal con la historia clínica completa en un solo formulario */}
+      {historiaAbierta && (
+        <div className="modal-overlay">
+          <div
+            className="hc-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Historia clínica de ${nombreAbierto}`}
+          >
+            <div className="hc-modal-header">
+              <div>
+                <h2>Historia Clínica de {historiaAbierta.tipo}</h2>
+                <p className="hc-modal-cliente">
+                  {nombreAbierto}
+                  {ciAbierto ? ` · CI ${ciAbierto}` : ''}
                 </p>
+              </div>
+              <button
+                type="button"
+                className="modal-close"
+                onClick={descartarYCerrar}
+                disabled={guardando}
+                aria-label="Cerrar"
+              >
+                ×
+              </button>
+            </div>
 
-                {pasoEstomatologia === 0 && (
-                  <>
-                    <div className="campo" style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: 8 }}>
-                      <strong>Instrucciones (Estomatología)</strong>
-                      <ul style={{ margin: '0.5rem 0 0 1rem' }}>
-                        <li>Datos de identificación (Página 1): cabecera del registro; no se repiten en las demás páginas.</li>
-                        <li>Encabezados institucionales solo en la página 1 (impresión en orden 1-4).</li>
-                        <li>Sexo excluyente. Campos mm/Kg/Cm/Percentil/Edad: numéricos con sufijo.</li>
-                      </ul>
-                    </div>
-                    <div className="campo">
-                      <label htmlFor="est-nombre">Nombre (cabecera)</label>
-                      <input id="est-nombre" type="text" value={estomatologia.nombre || form.cliente} onChange={(e) => actualizarEstomatologia('nombre', e.target.value)} placeholder="Nombre del paciente" />
-                    </div>
-                    <div className="campo">
-                      <label htmlFor="est-edad">Edad</label>
-                      <input id="est-edad" type="number" min="0" value={estomatologia.edad} onChange={(e) => actualizarEstomatologia('edad', e.target.value)} placeholder="Edad" />
-                    </div>
-                    <div className="campo">
-                      <label>Sexo (excluyente)</label>
-                      <div style={{ display: 'flex', gap: '1rem' }}>
-                        <label><input type="radio" name="est-sexo" value="F" checked={estomatologia.sexo === 'F'} onChange={(e) => actualizarEstomatologia('sexo', e.target.value)} /> F</label>
-                        <label><input type="radio" name="est-sexo" value="M" checked={estomatologia.sexo === 'M'} onChange={(e) => actualizarEstomatologia('sexo', e.target.value)} /> M</label>
-                      </div>
-                    </div>
-                    <div className="campo">
-                      <label htmlFor="est-telefono">Teléfono</label>
-                      <input id="est-telefono" type="text" value={estomatologia.telefono} onChange={(e) => actualizarEstomatologia('telefono', e.target.value)} placeholder="Teléfono" />
-                    </div>
-                    <div className="campo">
-                      <label htmlFor="est-direccion">Dirección</label>
-                      <input id="est-direccion" type="text" value={estomatologia.direccion} onChange={(e) => actualizarEstomatologia('direccion', e.target.value)} placeholder="Dirección" />
-                    </div>
-                    <div className="campo">
-                      <label htmlFor="est-motivo">Motivo de consulta</label>
-                      <textarea id="est-motivo" value={estomatologia.motivoConsulta} onChange={(e) => actualizarEstomatologia('motivoConsulta', e.target.value)} placeholder="Motivo de consulta" />
-                    </div>
-                  </>
+            <div className="hc-modal-scroll">
+              {historiaAbierta.tipo === 'Estomatología' ? (
+                <HistoriaEstomatologia
+                  datos={historiaAbierta.datos}
+                  onCambiar={(campo, valor) =>
+                    actualizarDatos({
+                      ...historiaAbierta.datos,
+                      [campo]: valor,
+                    })
+                  }
+                />
+              ) : (
+                <HistoriaOrtodoncia
+                  datos={historiaAbierta.datos}
+                  onCambiar={(campo, valor) =>
+                    actualizarDatos({
+                      ...historiaAbierta.datos,
+                      [campo]: valor,
+                    })
+                  }
+                />
+              )}
+            </div>
+
+            <div className="hc-modal-footer">
+              <div className="hc-modal-guardado" role="status" aria-live="polite">
+                {hayCambios ? (
+                  <span className="hc-guardado-texto hc-guardado-pendiente">
+                    Cambios sin guardar
+                  </span>
+                ) : (
+                  <span className="hc-modal-ayuda">
+                    Los cambios se guardan con «Guardar historia».
+                  </span>
                 )}
-
-                {pasoEstomatologia === 1 && (
-                  <>
-                    <div className="campo" style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: 8 }}>
-                      <strong>Instrucciones (Página 2)</strong>
-                      <ul style={{ margin: '0.5rem 0 0 1rem' }}>
-                        <li>Sección Oclusión inicia aquí y continúa en Página 3 (una sola sección lógica).</li>
-                        <li>Incluye: Anteroposterior, Relación Canina, Plano Terminal, Relación Molar.</li>
-                        <li>Relación Canina y Relación Molar: una sola opción por fila (radio por fila).</li>
-                      </ul>
-                    </div>
-                    <div className="campo">
-                      <label htmlFor="est-antero">Anteroposterior</label>
-                      <input id="est-antero" type="text" value={estomatologia.anteroposterior} onChange={(e) => actualizarEstomatologia('anteroposterior', e.target.value)} placeholder="Anteroposterior" />
-                    </div>
-                    <div className="campo">
-                      <label htmlFor="est-canina">Relación Canina (una opción por fila)</label>
-                      <input id="est-canina" type="text" value={estomatologia.relacionCanina} onChange={(e) => actualizarEstomatologia('relacionCanina', e.target.value)} placeholder="Relación Canina" />
-                    </div>
-                    <div className="campo">
-                      <label htmlFor="est-plano">Plano Terminal</label>
-                      <input id="est-plano" type="text" value={estomatologia.planoTerminal} onChange={(e) => actualizarEstomatologia('planoTerminal', e.target.value)} placeholder="Plano Terminal" />
-                    </div>
-                    <div className="campo">
-                      <label htmlFor="est-molar">Relación Molar (una opción por fila)</label>
-                      <input id="est-molar" type="text" value={estomatologia.relacionMolar} onChange={(e) => actualizarEstomatologia('relacionMolar', e.target.value)} placeholder="Relación Molar" />
-                    </div>
-                  </>
-                )}
-
-                {pasoEstomatologia === 2 && (
-                  <>
-                    <div className="campo" style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: 8 }}>
-                      <strong>Instrucciones (Página 3)</strong>
-                      <ul style={{ margin: '0.5rem 0 0 1rem' }}>
-                        <li>Continuación de Oclusión (sección lógica única con Página 2): Transversal y Vertical.</li>
-                        <li>Campos con mm/Kg/Cm/Percentil/Edad: validar numérico y mostrar sufijo (ej. mm).</li>
-                        <li>Tablas: respetar filas/columnas y etiquetas fijas; celdas vacías editables.</li>
-                      </ul>
-                    </div>
-                    <div className="campo">
-                      <label htmlFor="est-transversal">Transversal (mm)</label>
-                      <input id="est-transversal" type="number" value={estomatologia.transversal} onChange={(e) => actualizarEstomatologia('transversal', e.target.value)} placeholder="mm" />
-                    </div>
-                    <div className="campo">
-                      <label htmlFor="est-vertical">Vertical (mm)</label>
-                      <input id="est-vertical" type="number" value={estomatologia.vertical} onChange={(e) => actualizarEstomatologia('vertical', e.target.value)} placeholder="mm" />
-                    </div>
-                  </>
-                )}
-
-                {pasoEstomatologia === 3 && (
-                  <>
-                    <div className="campo" style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: 8 }}>
-                      <strong>Instrucciones (Página 4)</strong>
-                      <ul style={{ margin: '0.5rem 0 0 1rem' }}>
-                        <li>Firma y fecha de alta: solo en Página 4.</li>
-                        <li>Fecha: tipo fecha. Nombre del ortodoncista: texto libre.</li>
-                        <li>Validaciones mínimas: Sexo excluyente; hábitos Anteriores/Actuales booleanos; radio por fila en Relación Canina/Molar; Tipo Facial un valor por grupo.</li>
-                      </ul>
-                    </div>
-                    <div className="campo">
-                      <label htmlFor="est-firma">Nombre del ortodoncista (firma)</label>
-                      <input id="est-firma" type="text" value={estomatologia.firmaOrtodoncista} onChange={(e) => actualizarEstomatologia('firmaOrtodoncista', e.target.value)} placeholder="Nombre del ortodoncista" />
-                    </div>
-                    <div className="campo">
-                      <label htmlFor="est-fecha-alta">Fecha de alta</label>
-                      <input id="est-fecha-alta" type="date" value={estomatologia.fechaAlta} onChange={(e) => actualizarEstomatologia('fechaAlta', e.target.value)} />
-                    </div>
-                  </>
-                )}
-
-                <div className="form-buttons">
-                  {pasoEstomatologia > 0 && (
-                    <button type="button" className="btn btn-outline" onClick={() => setPasoEstomatologia(pasoEstomatologia - 1)}>
-                      Anterior
-                    </button>
-                  )}
-                  {pasoEstomatologia < 3 ? (
-                    <button type="submit" className="btn btn-primary">Siguiente</button>
-                  ) : (
-                    <button type="submit" className="btn btn-primary">Guardar historia</button>
-                  )}
-                  <button type="button" className="btn btn-outline" onClick={cerrarForm}>
-                    Cancelar
-                  </button>
-                </div>
-              </form>
-            )}
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => void guardarHistoria()}
+                disabled={guardando}
+              >
+                {guardando ? 'Guardando…' : 'Guardar historia'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={descartarYCerrar}
+                disabled={guardando}
+              >
+                Cerrar
+              </button>
+            </div>
           </div>
         </div>
       )}
 
       <div className="orders-table-wrap">
-        <table className="orders-table" ref={tablaRef}>
+        <table className="orders-table historias-tabla" ref={tablaRef}>
           <thead>
             <tr>
               <th>Cliente</th>
-              <th>Historia clínica</th>
-              <th>Acciones</th>
+              <th>Estomatología</th>
+              <th>Ortodoncia</th>
             </tr>
           </thead>
           <tbody>
-            {historias.length === 0 ? (
+            {cargando && historias.length === 0 ? (
               <tr>
-                <td className="table-empty" colSpan={3}>No hay historias clínicas registradas.</td>
+                <td className="table-empty" colSpan={3}>
+                  Cargando historias clínicas…
+                </td>
+              </tr>
+            ) : errorCarga && historias.length === 0 ? (
+              <tr>
+                <td className="table-empty" colSpan={3}>
+                  <div className="historias-error">
+                    <span>{errorCarga}</span>
+                    <button
+                      type="button"
+                      className="btn btn-small btn-outline"
+                      onClick={() => void cargarHistorias()}
+                    >
+                      Reintentar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ) : filas.length === 0 ? (
+              <tr>
+                <td className="table-empty" colSpan={3}>
+                  No hay historias clínicas registradas.
+                </td>
               </tr>
             ) : (
-              visibles.map((h) => (
-                <tr key={h.id}>
-                  <td>{h.cliente}</td>
-                  <td>{h.tipo || '—'}</td>
+              filasVisibles.map((fila) => (
+                <tr key={fila.clave}>
                   <td>
-                    <div className="servicio-acciones">
-                      <button className="btn btn-small btn-outline" onClick={() => abrirEditar(h)}>Editar</button>
-                      <button className="btn btn-small btn-danger" onClick={() => setHistoriaAEliminar(h)}>Eliminar</button>
+                    <div className="historias-cliente">
+                      <strong>{fila.nombre}</strong>
+                      {fila.ci && <span>CI {fila.ci}</span>}
                     </div>
                   </td>
+
+                  {[
+                    { tipo: 'Estomatología' as const, historia: fila.estomatologia },
+                    { tipo: 'Ortodoncia' as const, historia: fila.ortodoncia },
+                  ].map(({ tipo, historia }) => (
+                    <td key={tipo}>
+                      <div className="historias-celda">
+                        {historia ? (
+                          <>
+                            <span className="hc-etiqueta hc-etiqueta-registrada">
+                              Registrada
+                            </span>
+                            <div className="historias-acciones">
+                              <button
+                                type="button"
+                                className="btn btn-small btn-outline"
+                                onClick={() => abrirHistoria(historia)}
+                                disabled={creando || guardando}
+                              >
+                                Abrir
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-small btn-danger"
+                                onClick={() => setHistoriaAEliminar(historia)}
+                                disabled={creando || guardando || eliminando}
+                              >
+                                Eliminar
+                              </button>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <span className="hc-etiqueta hc-etiqueta-vacia">
+                              Sin historia
+                            </span>
+                            <div className="historias-acciones">
+                              <button
+                                type="button"
+                                className="btn btn-small btn-primary"
+                                onClick={() => void crearHistoriaPara(fila.clienteId, tipo)}
+                                disabled={creando || !fila.clienteId}
+                                title={
+                                  fila.clienteId
+                                    ? `Crear historia de ${tipo}`
+                                    : 'El cliente ya no está disponible'
+                                }
+                              >
+                                {creando ? 'Agregando…' : 'Agregar'}
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  ))}
                 </tr>
               ))
             )}
           </tbody>
         </table>
 
-        {historias.length > HISTORIAS_POR_PAGINA && (
+        {filas.length > HISTORIAS_POR_PAGINA && (
           <div className="grafico-paginacion">
             <button
               type="button"
@@ -395,7 +777,8 @@ export default function HistoriasClinicasView({
               ←
             </button>
             <span className="grafico-pagina-info">
-              {inicio + 1}-{Math.min(inicio + HISTORIAS_POR_PAGINA, historias.length)} de {historias.length}
+              {inicio + 1}-{Math.min(inicio + HISTORIAS_POR_PAGINA, filas.length)} de{' '}
+              {filas.length}
             </span>
             <button
               type="button"
@@ -414,13 +797,15 @@ export default function HistoriasClinicasView({
         abierto={!!historiaAEliminar}
         titulo="Eliminar historia clínica"
         textoConfirmar="Sí, eliminar"
+        cargando={eliminando}
         onCancelar={() => setHistoriaAEliminar(null)}
         onConfirmar={confirmarEliminar}
       >
         {historiaAEliminar && (
           <p>
             ¿Estás seguro de que deseas borrar la historia clínica de{' '}
-            <strong>{historiaAEliminar.cliente}</strong> ({historiaAEliminar.tipo})?
+            <strong>{nombreDeHistoria(historiaAEliminar, clientesPorId)}</strong> (
+            {historiaAEliminar.tipo})?
           </p>
         )}
       </ConfirmarEliminacion>
