@@ -511,8 +511,8 @@ export default function ServiciosView({
       )}
 
       {/* LISTA DE SERVICIOS */}
-      <div className="orders-table-wrap">
-        <table className="orders-table" ref={tablaRef}>
+      <div className="orders-table-wrap servicios-tabla-wrap">
+        <table className="orders-table servicios-tabla" ref={tablaRef}>
           <thead>
             <tr>
               <th>Servicio</th>

@@ -655,7 +655,57 @@
 
 .servicio-acciones {
   display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 0.5rem;
+}
+
+/* Tabla de servicios: textos largos se ajustan sin desplazar las acciones */
+.orders-table-wrap.servicios-tabla-wrap {
+  overflow-x: auto;
+}
+
+.orders-table.servicios-tabla th:nth-child(1) {
+  width: 18%;
+}
+
+.orders-table.servicios-tabla th:nth-child(3) {
+  width: 10%;
+}
+
+.orders-table.servicios-tabla th:nth-child(4) {
+  width: 13%;
+}
+
+.orders-table.servicios-tabla th:nth-child(5) {
+  width: 11%;
+}
+
+.orders-table.servicios-tabla th:nth-child(6),
+.orders-table.servicios-tabla td:nth-child(6) {
+  width: 1%;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.orders-table.servicios-tabla td:nth-child(6) {
+  text-align: right;
+}
+
+.orders-table.servicios-tabla td:nth-child(1),
+.orders-table.servicios-tabla td:nth-child(2) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.4;
+}
+
+.orders-table.servicios-tabla td:nth-child(2) {
+  min-width: 180px;
+}
+
+.servicio-acciones .btn {
+  white-space: nowrap;
 }
 
 .empty {
