@@ -7,6 +7,10 @@ import DataTable, { type DataTableColumn } from '../productos/DataTable'
 import type { Producto } from '../productos/productos.types'
 import TablaAcciones from '../../components/TablaAcciones'
 import { borrarEnLote, crearErrorBorradoLote } from '../borrarEnLote'
+import {
+  formatearCantidadEnUnidades,
+  resumenEmpaqueProducto,
+} from '../productos/unidades'
 
 
 export default function MovimientosView() {
@@ -142,7 +146,10 @@ export default function MovimientosView() {
       cantidadNumerica > productoActual.stock
     ) {
       setErrorApi(
-        `No hay suficiente stock. Existencias actuales: ${productoActual.stock}.`,
+        `No hay suficiente stock. Existencias actuales: ${formatearCantidadEnUnidades(
+          productoActual,
+          productoActual.stock,
+        )}.`,
       )
       return
     }
@@ -248,7 +255,7 @@ export default function MovimientosView() {
     },
     {
       key: 'cantidad',
-      label: 'Cantidad',
+      label: 'Cantidad (unidades)',
       render: (movimiento) => (
         <strong>{movimiento.cantidad}</strong>
       ),
@@ -256,13 +263,21 @@ export default function MovimientosView() {
     {
       key: 'stockAnterior',
       label: 'Stock anterior',
+      render: (movimiento) =>
+        formatearCantidadEnUnidades(
+          movimiento.producto,
+          movimiento.stockAnterior,
+        ),
     },
     {
       key: 'stockResultante',
       label: 'Stock resultante',
       render: (movimiento) => (
         <span className="inventario-stock">
-          {movimiento.stockResultante}
+          {formatearCantidadEnUnidades(
+            movimiento.producto,
+            movimiento.stockResultante,
+          )}
         </span>
       ),
     },
@@ -381,26 +396,41 @@ export default function MovimientosView() {
                 >
                   <option value="">Selecciona un producto</option>
 
-                  {productosActivos.map((producto) => (
-                    <option key={producto.id} value={producto.id}>
-                      {producto.codigo} - {producto.nombre}
-                    </option>
-                  ))}
+                  {productosActivos.map((producto) => {
+                    const resumen = resumenEmpaqueProducto(producto)
+
+                    return (
+                      <option key={producto.id} value={producto.id}>
+                        {producto.codigo} - {producto.nombre}
+                        {resumen ? ` (${resumen})` : ''}
+                      </option>
+                    )
+                  })}
                 </select>
 
                 {productoActual && (
                   <small>
-                    Stock actual: {productoActual.stock}{' '}
-                    {productoActual.unidadMedida}
-                    {cantidad !== '' && Number(cantidad) > 0 && (
-                      <>
-                        {' · '}
-                        Stock resultante estimado:{' '}
-                        {tipoMovimiento === 'entrada'
-                          ? productoActual.stock + Number(cantidad)
-                          : productoActual.stock - Number(cantidad)}
-                      </>
+                    Stock actual:{' '}
+                    {formatearCantidadEnUnidades(
+                      productoActual,
+                      productoActual.stock,
                     )}
+                    {cantidad !== '' &&
+                      Number.isInteger(Number(cantidad)) &&
+                      Number(cantidad) > 0 && (
+                        <>
+                          {' · '}
+                          Stock resultante estimado:{' '}
+                          {formatearCantidadEnUnidades(
+                            productoActual,
+                            tipoMovimiento === 'entrada'
+                              ? productoActual.stock +
+                                  Number(cantidad)
+                              : productoActual.stock -
+                                  Number(cantidad),
+                          )}
+                        </>
+                      )}
                   </small>
                 )}
               </div>
@@ -425,7 +455,9 @@ export default function MovimientosView() {
               </div>
 
               <div className="campo">
-                <label htmlFor="movimiento-cantidad">Cantidad *</label>
+                <label htmlFor="movimiento-cantidad">
+                  Cantidad (unidades) *
+                </label>
 
                 <input
                   id="movimiento-cantidad"
@@ -438,6 +470,10 @@ export default function MovimientosView() {
                   required
                   disabled={guardando}
                 />
+
+                <small>
+                  Los movimientos se registran en unidades individuales.
+                </small>
               </div>
 
               <div className="campo">

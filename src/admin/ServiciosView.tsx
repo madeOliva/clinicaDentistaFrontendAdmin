@@ -12,6 +12,10 @@ import { formVacio } from './admin'
 import ConfirmarEliminacion from '../components/ConfirmarEliminacion'
 import TablaAcciones from '../components/TablaAcciones'
 import { borrarEnLote, crearErrorBorradoLote } from './borrarEnLote'
+import {
+  formatearCantidadEnUnidades,
+  resumenEmpaqueProducto,
+} from './productos/unidades'
 
 type FormularioServicio = typeof formVacio & {
   materiales: MaterialServicio[]
@@ -829,7 +833,8 @@ function EditorMateriales({
 
       <p>
         Selecciona los productos y las cantidades que se utilizan
-        para realizar este servicio.
+        para realizar este servicio. Las cantidades se indican en
+        unidades individuales (no en cajas, paquetes ni frascos).
       </p>
 
       {cargando && <p>Cargando productos...</p>}
@@ -840,60 +845,85 @@ function EditorMateriales({
         <p>No hay productos activos en el inventario.</p>
       )}
 
-      {materiales.map((material, indice) => (
-        <div
-          className="campo-row"
-          key={`${indice}-${material.producto}`}
-        >
-          <div className="campo">
-            <label>Producto</label>
+      {materiales.map((material, indice) => {
+        const producto = productos.find(
+          (p) => p.id === material.producto,
+        )
 
-            <select
-              value={material.producto}
-              onChange={(e) =>
-                onActualizar(indice, {
-                  producto: e.target.value,
-                })
-              }
-              required
-            >
-              <option value="">Seleccionar producto</option>
-
-              {productos.map((producto) => (
-                <option key={producto.id} value={producto.id}>
-                  {producto.codigo} - {producto.nombre}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="campo">
-            <label>Cantidad</label>
-
-            <input
-              type="number"
-              min="0.01"
-              step="0.01"
-              required
-              value={material.cantidad}
-              onChange={(e) =>
-                onActualizar(indice, {
-                  cantidad:
-                    e.target.value === '' ? 0 : Number(e.target.value),
-                })
-              }
-            />
-          </div>
-
-          <button
-            type="button"
-            className="btn btn-danger"
-            onClick={() => onEliminar(indice)}
+        return (
+          <div
+            className="campo-row"
+            key={`${indice}-${material.producto}`}
           >
-            Quitar
-          </button>
-        </div>
-      ))}
+            <div className="campo">
+              <label>Producto</label>
+
+              <select
+                value={material.producto}
+                onChange={(e) =>
+                  onActualizar(indice, {
+                    producto: e.target.value,
+                  })
+                }
+                required
+              >
+                <option value="">Seleccionar producto</option>
+
+                {productos.map((p) => {
+                  const resumen = resumenEmpaqueProducto(p)
+
+                  return (
+                    <option key={p.id} value={p.id}>
+                      {p.codigo} - {p.nombre}
+                      {resumen ? ` (${resumen})` : ''}
+                    </option>
+                  )
+                })}
+              </select>
+            </div>
+
+            <div className="campo">
+              <label>Cantidad (unidades)</label>
+
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                required
+                value={material.cantidad}
+                onChange={(e) =>
+                  onActualizar(indice, {
+                    cantidad:
+                      e.target.value === ''
+                        ? 0
+                        : Number(e.target.value),
+                  })
+                }
+              />
+
+              {producto && (
+                <small>
+                  {resumenEmpaqueProducto(producto) &&
+                    `${resumenEmpaqueProducto(producto)} · `}
+                  Stock disponible:{' '}
+                  {formatearCantidadEnUnidades(
+                    producto,
+                    producto.stock,
+                  )}
+                </small>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={() => onEliminar(indice)}
+            >
+              Quitar
+            </button>
+          </div>
+        )
+      })}
 
       <button
         type="button"

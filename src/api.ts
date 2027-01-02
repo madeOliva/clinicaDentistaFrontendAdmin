@@ -1,6 +1,7 @@
 
 import axios from 'axios'
 import type { Producto } from './admin/productos/productos.types'
+import { obtenerUnidadesContenidas } from './admin/productos/unidades'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
 
@@ -216,6 +217,7 @@ export interface MaterialServicioBackend {
     nombre: string
     codigo: string
     unidadMedida: string
+    unidadesContenidas?: number
     precioCompra?: number
     stock?: number
     activo?: boolean
@@ -600,6 +602,7 @@ export interface ProductoBackend {
   descripcion: string
   categoria: string
   unidadMedida: string
+  unidadesContenidas?: number
   precioCompra: number
   precioVenta: number
   stock: number
@@ -616,6 +619,7 @@ function convertirProducto(producto: ProductoBackend): Producto {
     descripcion: producto.descripcion ?? '',
     categoria: producto.categoria,
     unidadMedida: producto.unidadMedida,
+    unidadesContenidas: obtenerUnidadesContenidas(producto),
     precioCompra: Number(producto.precioCompra),
     precioVenta: Number(producto.precioVenta),
     stock: Number(producto.stock),
@@ -726,6 +730,7 @@ export interface ProductoMovimientoBackend {
   nombre: string
   categoria: string
   unidadMedida: string
+  unidadesContenidas?: number
 }
 
 export interface MovimientoBackend {
@@ -813,6 +818,7 @@ export interface CompraProductoBackend {
   nombre: string
   categoria: string
   unidadMedida: string
+  unidadesContenidas?: number
 }
 
 export interface CompraMonedaBackend {
@@ -824,6 +830,7 @@ export interface CompraBackend {
   _id: string
   producto: CompraProductoBackend
   cantidad: number
+  unidadesContenidas?: number
   precioUnitario: number
   total: number
   moneda: CompraMonedaBackend

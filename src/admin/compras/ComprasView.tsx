@@ -21,6 +21,14 @@ import type { Producto } from '../productos/productos.types'
 import ConfirmarEliminacion from '../../components/ConfirmarEliminacion'
 import TablaAcciones from '../../components/TablaAcciones'
 import { borrarEnLote, crearErrorBorradoLote } from '../borrarEnLote'
+import {
+  esUnidadEmpaque,
+  formatearCantidadEnUnidades,
+  formatearNumeroCantidad,
+  obtenerUnidadesContenidas,
+  pluralizarUnidadEmpaque,
+  resumenEmpaqueProducto,
+} from '../productos/unidades'
 
 export default function ComprasView() {
   const [compras, setCompras] = useState<CompraBackend[]>([])
@@ -114,6 +122,24 @@ export default function ComprasView() {
   const productoActual = productos.find(
     (producto) => producto.id === productoSeleccionado,
   )
+
+  const unidadMedidaCompra =
+    productoActual?.unidadMedida ??
+    compraEditando?.producto?.unidadMedida ??
+    ''
+  const esEmpaqueCompra = esUnidadEmpaque(unidadMedidaCompra)
+  const unidadEmpaqueCompra = unidadMedidaCompra.trim().toLowerCase()
+  const pluralEmpaqueCompra = pluralizarUnidadEmpaque(
+    unidadMedidaCompra,
+    2,
+  )
+  const unidadesContenidasCompra = productoActual
+    ? obtenerUnidadesContenidas(productoActual)
+    : obtenerUnidadesContenidas({
+        unidadesContenidas:
+          compraEditando?.unidadesContenidas ??
+          compraEditando?.producto?.unidadesContenidas,
+      })
 
   // Vista previa del total.
   const cantidadNumerica = Number(cantidad)
@@ -305,14 +331,34 @@ export default function ComprasView() {
     {
       key: 'cantidad',
       label: 'Cantidad',
-      render: (compra) =>
-        `${compra.cantidad} ${
-          compra.producto?.unidadMedida ?? ''
-        }`,
+      render: (compra) => {
+        const unidad = compra.producto?.unidadMedida ?? ''
+        const esEmpaque = esUnidadEmpaque(unidad)
+        const unidadesContenidas = obtenerUnidadesContenidas({
+          unidadesContenidas:
+            compra.unidadesContenidas ??
+            compra.producto?.unidadesContenidas,
+        })
+        const totalUnidades = compra.cantidad * unidadesContenidas
+
+        return (
+          <div>
+            <div>
+              {compra.cantidad} {unidad}
+            </div>
+
+            {esEmpaque && (
+              <span className="inventario-producto-descripcion">
+                {formatearNumeroCantidad(totalUnidades)} unidades
+              </span>
+            )}
+          </div>
+        )
+      },
     },
     {
       key: 'precioUnitario',
-      label: 'Precio unitario',
+      label: 'Precio',
       render: (compra) =>
         `${Number(compra.precioUnitario).toFixed(2)} ${
           compra.monedaCodigo ?? compra.moneda?.tipoMoneda ?? ''
@@ -429,17 +475,25 @@ export default function ComprasView() {
                   >
                     <option value="">Selecciona un producto</option>
 
-                    {productosActivos.map((producto) => (
-                      <option key={producto.id} value={producto.id}>
-                        {producto.codigo} - {producto.nombre}
-                      </option>
-                    ))}
+                    {productosActivos.map((producto) => {
+                      const resumen = resumenEmpaqueProducto(producto)
+
+                      return (
+                        <option key={producto.id} value={producto.id}>
+                          {producto.codigo} - {producto.nombre}
+                          {resumen ? ` (${resumen})` : ''}
+                        </option>
+                      )
+                    })}
                   </select>
 
                   {productoActual && (
                     <small>
-                      Stock actual: {productoActual.stock}{' '}
-                      {productoActual.unidadMedida}
+                      Stock actual:{' '}
+                      {formatearCantidadEnUnidades(
+                        productoActual,
+                        productoActual.stock,
+                      )}
                     </small>
                   )}
                 </div>
@@ -468,7 +522,13 @@ export default function ComprasView() {
 
               <div className="campo-row">
                 <div className="campo">
-                  <label htmlFor="cantidadCompra">Cantidad *</label>
+                  <label htmlFor="cantidadCompra">
+                    Cantidad
+                    {esEmpaqueCompra
+                      ? ` (${pluralEmpaqueCompra})`
+                      : ''}{' '}
+                    *
+                  </label>
 
                   <input
                     id="cantidadCompra"
@@ -479,10 +539,30 @@ export default function ComprasView() {
                     onChange={(e) => setCantidad(e.target.value)}
                     required
                   />
+
+                  {esEmpaqueCompra && (
+                    <small>
+                      Cada {unidadEmpaqueCompra} trae{' '}
+                      {formatearNumeroCantidad(unidadesContenidasCompra)}{' '}
+                      unidades
+                      {Number.isInteger(cantidadNumerica) &&
+                      cantidadNumerica > 0
+                        ? `. Total: ${formatearNumeroCantidad(
+                            cantidadNumerica * unidadesContenidasCompra,
+                          )} unidades.`
+                        : '.'}
+                    </small>
+                  )}
                 </div>
 
                 <div className="campo">
-                  <label htmlFor="precioCompra">Precio unitario *</label>
+                  <label htmlFor="precioCompra">
+                    Precio{' '}
+                    {esEmpaqueCompra
+                      ? `por ${unidadEmpaqueCompra}`
+                      : 'unitario'}{' '}
+                    *
+                  </label>
 
                   <input
                     id="precioCompra"
@@ -629,7 +709,17 @@ export default function ComprasView() {
                 'producto no disponible'}
             </strong>{' '}
             ({compraEliminar.cantidad}{' '}
-            {compraEliminar.producto?.unidadMedida ?? ''})?
+            {compraEliminar.producto?.unidadMedida ?? ''}
+            {esUnidadEmpaque(compraEliminar.producto?.unidadMedida) &&
+              ` — ${formatearNumeroCantidad(
+                compraEliminar.cantidad *
+                  obtenerUnidadesContenidas({
+                    unidadesContenidas:
+                      compraEliminar.unidadesContenidas ??
+                      compraEliminar.producto?.unidadesContenidas,
+                  }),
+              )} unidades`}
+            )?
           </p>
         )}
       </ConfirmarEliminacion>

@@ -3,6 +3,13 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Producto } from './productos.types'
 import type { CategoriaBackend, MonedaBackend } from '../../api'
+import {
+  esUnidadEmpaque,
+  formatearCantidadEnUnidades,
+  formatearNumeroCantidad,
+  obtenerUnidadesContenidas,
+  pluralizarUnidadEmpaque,
+} from './unidades'
 
 interface ProductoFormModalProps {
   producto?: Producto | null
@@ -21,6 +28,7 @@ interface ProductoForm {
   descripcion: string
   categoria: string
   unidadMedida: string
+  unidadesContenidas: string
   precioCompra: string
   precioVenta: string
   stock: string
@@ -47,6 +55,7 @@ export default function ProductoFormModal({
         descripcion: '',
         categoria: '',
         unidadMedida: 'Unidad',
+        unidadesContenidas: '1',
         precioCompra: '',
         precioVenta: '',
         stock: '0',
@@ -62,6 +71,9 @@ export default function ProductoFormModal({
       descripcion: producto.descripcion,
       categoria: producto.categoria,
       unidadMedida: producto.unidadMedida,
+      unidadesContenidas: String(
+        obtenerUnidadesContenidas(producto),
+      ),
       precioCompra: String(producto.precioCompra),
       precioVenta: String(producto.precioVenta),
       stock: String(producto.stock),
@@ -84,12 +96,32 @@ export default function ProductoFormModal({
     }))
   }, [editando, form.monedaId, monedas])
 
+  const esEmpaque = esUnidadEmpaque(form.unidadMedida)
+  const unidadEmpaque = form.unidadMedida.trim().toLowerCase()
+  const pluralEmpaque = pluralizarUnidadEmpaque(form.unidadMedida, 2)
+  const unidadesContenidasNumero = Number(form.unidadesContenidas)
+  const unidadesContenidasValidas =
+    !esEmpaque ||
+    (form.unidadesContenidas.trim() !== '' &&
+      Number.isInteger(unidadesContenidasNumero) &&
+      unidadesContenidasNumero >= 1)
+
   const stockInicialNumero = Number(form.stock)
   const requiereCompra =
     !editando &&
     form.stock.trim() !== '' &&
     Number.isInteger(stockInicialNumero) &&
     stockInicialNumero > 0
+
+  const stockInicialEnUnidades =
+    esEmpaque &&
+    unidadesContenidasValidas &&
+    !editando &&
+    form.stock.trim() !== '' &&
+    Number.isInteger(stockInicialNumero) &&
+    stockInicialNumero > 0
+      ? stockInicialNumero * unidadesContenidasNumero
+      : null
 
   const actualizarCampo = (
     campo: keyof ProductoForm,
@@ -99,6 +131,23 @@ export default function ProductoFormModal({
       ...actual,
       [campo]: valor,
     }))
+  }
+
+  const actualizarUnidadMedida = (valor: string) => {
+    setForm((actual) => {
+      const eraEmpaque = esUnidadEmpaque(actual.unidadMedida)
+      const esEmpaqueNuevo = esUnidadEmpaque(valor)
+
+      return {
+        ...actual,
+        unidadMedida: valor,
+        unidadesContenidas: esEmpaqueNuevo
+          ? eraEmpaque
+            ? actual.unidadesContenidas
+            : ''
+          : '1',
+      }
+    })
   }
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -114,6 +163,15 @@ export default function ProductoFormModal({
       setError('Completa todos los campos obligatorios.')
       return
     }
+
+    if (esEmpaque && !unidadesContenidasValidas) {
+      setError(
+        `Indica cuántas unidades trae cada ${unidadEmpaque}. Debe ser un entero mayor que cero.`,
+      )
+      return
+    }
+
+    const unidadesContenidas = esEmpaque ? unidadesContenidasNumero : 1
 
     const codigoExiste = productos.some(
       (p) =>
@@ -190,6 +248,7 @@ export default function ProductoFormModal({
         descripcion: form.descripcion.trim(),
         categoria,
         unidadMedida,
+        unidadesContenidas,
         precioCompra,
         precioVenta,
         stock,
@@ -294,7 +353,7 @@ export default function ProductoFormModal({
                 id="producto-unidad"
                 value={form.unidadMedida}
                 onChange={(e) =>
-                  actualizarCampo('unidadMedida', e.target.value)
+                  actualizarUnidadMedida(e.target.value)
                 }
                 required
               >
@@ -311,9 +370,41 @@ export default function ProductoFormModal({
             </div>
           </div>
 
+          {esEmpaque && (
+            <div className="campo-row">
+              <div className="campo">
+                <label htmlFor="producto-unidades-contenidas">
+                  Unidades por {unidadEmpaque} *
+                </label>
+                <input
+                  id="producto-unidades-contenidas"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={form.unidadesContenidas}
+                  onChange={(e) =>
+                    actualizarCampo(
+                      'unidadesContenidas',
+                      e.target.value,
+                    )
+                  }
+                  placeholder="Ej. 100"
+                  required
+                />
+                <small>
+                  Cantidad de unidades individuales que trae cada{' '}
+                  {unidadEmpaque}.
+                </small>
+              </div>
+            </div>
+          )}
+
           <div className="campo-row">
             <div className="campo">
-              <label htmlFor="producto-precio-compra">Precio de compra *</label>
+              <label htmlFor="producto-precio-compra">
+                Precio de compra
+                {esEmpaque ? ` (por ${unidadEmpaque})` : ''} *
+              </label>
               <input
                 id="producto-precio-compra"
                 type="number"
@@ -345,7 +436,9 @@ export default function ProductoFormModal({
 
           <div className="campo-row">
             <div className="campo">
-              <label htmlFor="producto-stock-minimo">Stock mínimo *</label>
+              <label htmlFor="producto-stock-minimo">
+                Stock mínimo{esEmpaque ? ' (unidades)' : ''} *
+              </label>
               <input
                 id="producto-stock-minimo"
                 type="number"
@@ -357,12 +450,17 @@ export default function ProductoFormModal({
                 }
                 required
               />
+              {esEmpaque && (
+                <small>Se expresa en unidades individuales.</small>
+              )}
             </div>
 
             {!editando ? (
               <div className="campo">
                 <label htmlFor="producto-stock-inicial">
-                  Cantidad inicial (stock) *
+                  {esEmpaque
+                    ? `Cantidad inicial (${pluralEmpaque}) *`
+                    : 'Cantidad inicial (stock) *'}
                 </label>
                 <input
                   id="producto-stock-inicial"
@@ -374,13 +472,35 @@ export default function ProductoFormModal({
                   required
                 />
                 <small>
-                  Si indicas una cantidad mayor que 0, se registrará como una
-                  compra por el precio de compra.
+                  {esEmpaque ? (
+                    <>
+                      Si indicas una cantidad mayor que 0, se registrará
+                      como una compra de {pluralEmpaque} por el precio de
+                      compra.
+                      {stockInicialEnUnidades !== null && (
+                        <>
+                          {' '}
+                          Equivale a{' '}
+                          {formatearNumeroCantidad(
+                            stockInicialEnUnidades,
+                          )}{' '}
+                          unidades individuales.
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      Si indicas una cantidad mayor que 0, se registrará
+                      como una compra por el precio de compra.
+                    </>
+                  )}
                 </small>
               </div>
             ) : (
               <div className="campo">
-                <label htmlFor="producto-stock-actual">Stock actual</label>
+                <label htmlFor="producto-stock-actual">
+                  Stock actual{esEmpaque ? ' (unidades)' : ''}
+                </label>
                 <input
                   id="producto-stock-actual"
                   type="number"
@@ -388,6 +508,12 @@ export default function ProductoFormModal({
                   disabled
                 />
                 <small>
+                  {producto && esEmpaque
+                    ? `${formatearCantidadEnUnidades(
+                        producto,
+                        producto.stock,
+                      )}. `
+                    : ''}
                   El stock se modificará desde el módulo de movimientos.
                 </small>
               </div>

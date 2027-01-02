@@ -15,6 +15,12 @@ import type { CategoriaBackend, MonedaBackend } from '../../api'
 
 import ProductoFormModal from './ProductoFormModal'
 import ConfirmacionEliminarModal from './ConfirmacionEliminarModal'
+import {
+  esUnidadEmpaque,
+  formatearCantidadEnUnidades,
+  formatearNumeroCantidad,
+  obtenerUnidadesContenidas,
+} from './unidades'
 import TablaAcciones from '../../components/TablaAcciones'
 import { borrarEnLote, crearErrorBorradoLote } from '../borrarEnLote'
 
@@ -209,6 +215,21 @@ export default function ProductosView() {
     {
       key: 'unidadMedida',
       label: 'Unidad',
+      render: (producto) => (
+        <div>
+          <div>{producto.unidadMedida}</div>
+
+          {esUnidadEmpaque(producto.unidadMedida) && (
+            <span className="inventario-producto-descripcion">
+              {formatearNumeroCantidad(
+                obtenerUnidadesContenidas(producto),
+              )}{' '}
+              unidades por{' '}
+              {producto.unidadMedida.toLowerCase()}
+            </span>
+          )}
+        </div>
+      ),
     },
     {
       key: 'precioCompra',
@@ -224,16 +245,20 @@ export default function ProductosView() {
     },
     {
       key: 'stock',
-      label: 'Stock',
+      label: 'Stock total',
       render: (producto) => (
         <span className="inventario-stock">
-          {producto.stock}
+          {formatearCantidadEnUnidades(producto, producto.stock)}
         </span>
       ),
     },
     {
       key: 'stockMinimo',
       label: 'Stock mínimo',
+      render: (producto) =>
+        esUnidadEmpaque(producto.unidadMedida)
+          ? `${formatearNumeroCantidad(producto.stockMinimo)} unidades`
+          : formatearNumeroCantidad(producto.stockMinimo),
     },
     {
       key: 'activo',
@@ -289,6 +314,7 @@ export default function ProductosView() {
             descripcion: datos.descripcion,
             categoria: datos.categoria,
             unidadMedida: datos.unidadMedida,
+            unidadesContenidas: datos.unidadesContenidas,
             precioCompra: datos.precioCompra,
             precioVenta: datos.precioVenta,
             stockMinimo: datos.stockMinimo,

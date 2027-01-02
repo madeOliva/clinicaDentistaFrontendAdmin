@@ -7,6 +7,7 @@ export interface Producto {
   descripcion: string
   categoria: string
   unidadMedida: string
+  unidadesContenidas: number
   precioCompra: number
   precioVenta: number
   stock: number
